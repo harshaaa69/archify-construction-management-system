@@ -48,6 +48,7 @@ frontend/.env.test.local
 frontend/.env.production.local
 
 backend/.env
+backend/storage/
 
 ml/models/*.pkl
 ml/models/*.joblib

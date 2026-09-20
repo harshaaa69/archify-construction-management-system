@@ -6,6 +6,11 @@ import {
   UserRole,
 } from "@/types/auth";
 import {
+  BuildingPlan,
+  BuildingPlanReview,
+  PlanStatus,
+} from "@/types/building-plan";
+import {
   Project,
   ProjectCreatePayload,
   ProjectUpdatePayload,
@@ -139,6 +144,140 @@ export async function deleteProject(
 
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(data?.detail || "Unable to delete project");
+
+    throw new Error(
+      data?.detail || "Unable to delete project",
+    );
   }
+}
+
+export function getBuildingPlans(
+  token: string,
+  projectId: string,
+) {
+  return request<BuildingPlan[]>(
+    `/projects/${projectId}/plans`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+}
+
+export function getBuildingPlanReviews(
+  token: string,
+  projectId: string,
+  planId: string,
+) {
+  return request<BuildingPlanReview[]>(
+    `/projects/${projectId}/plans/${planId}/reviews`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+}
+
+export async function uploadBuildingPlan(
+  token: string,
+  projectId: string,
+  title: string,
+  description: string,
+  file: File,
+) {
+  if (!API_URL) {
+    throw new Error("API URL is not configured");
+  }
+
+  const formData = new FormData();
+
+  formData.append("title", title);
+  formData.append("description", description);
+  formData.append("file", file);
+
+  const response = await fetch(
+    `${API_URL}/projects/${projectId}/plans`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    },
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      data?.detail || "Unable to upload building plan",
+    );
+  }
+
+  return data as BuildingPlan;
+}
+
+export function updateBuildingPlanStatus(
+  token: string,
+  projectId: string,
+  planId: string,
+  status: PlanStatus,
+  reviewNote: string | null,
+) {
+  return request<BuildingPlan>(
+    `/projects/${projectId}/plans/${planId}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        status,
+        review_note: reviewNote,
+      }),
+    },
+  );
+}
+
+export async function downloadBuildingPlan(
+  token: string,
+  projectId: string,
+  planId: string,
+  fileName: string,
+) {
+  if (!API_URL) {
+    throw new Error("API URL is not configured");
+  }
+
+  const response = await fetch(
+    `${API_URL}/projects/${projectId}/plans/${planId}/file`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+
+    throw new Error(
+      data?.detail || "Unable to download building plan",
+    );
+  }
+
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+  anchor.download = fileName;
+
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+
+  window.URL.revokeObjectURL(url);
 }
