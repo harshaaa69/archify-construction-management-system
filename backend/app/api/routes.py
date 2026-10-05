@@ -7,6 +7,7 @@ from app.api.materials import router as materials_router
 from app.api.milestones import router as milestones_router
 from app.api.projects import router as projects_router
 from app.api.users import router as users_router
+from app.api.wages import router as wages_router
 from app.api.workers import router as workers_router
 
 
@@ -20,3 +21,4 @@ router.include_router(milestones_router)
 router.include_router(materials_router)
 router.include_router(workers_router)
 router.include_router(attendance_router)
+router.include_router(wages_router)

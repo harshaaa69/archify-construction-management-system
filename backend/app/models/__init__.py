@@ -9,6 +9,7 @@ from app.models.milestone import (
 )
 from app.models.project import Project, ProjectStatus
 from app.models.user import User, UserRole
+from app.models.wage import Wage, WageStatus
 from app.models.worker import Worker, WorkerStatus
 
 __all__ = [
@@ -26,6 +27,8 @@ __all__ = [
     "ProjectStatus",
     "User",
     "UserRole",
+    "Wage",
+    "WageStatus",
     "Worker",
     "WorkerStatus",
 ]
