@@ -6,13 +6,15 @@ from app.api.materials import router as materials_router
 from app.api.milestones import router as milestones_router
 from app.api.projects import router as projects_router
 from app.api.users import router as users_router
+from app.api.workers import router as workers_router
 
 
-api_router = APIRouter()
+router = APIRouter()
 
-api_router.include_router(auth_router)
-api_router.include_router(users_router)
-api_router.include_router(projects_router)
-api_router.include_router(building_plans_router)
-api_router.include_router(milestones_router)
-api_router.include_router(materials_router)
+router.include_router(auth_router)
+router.include_router(users_router)
+router.include_router(projects_router)
+router.include_router(building_plans_router)
+router.include_router(milestones_router)
+router.include_router(materials_router)
+router.include_router(workers_router)
