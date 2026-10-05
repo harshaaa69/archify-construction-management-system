@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.building_plan import BuildingPlan, PlanStatus
 from app.models.building_plan_review import BuildingPlanReview
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
 from app.repositories.building_plan_repository import (
     create_plan,
@@ -20,6 +21,8 @@ from app.repositories.building_plan_review_repository import (
 )
 from app.schemas.building_plan import PlanStatusUpdate
 from app.schemas.building_plan_review import PlanReviewResponse
+from app.schemas.notification import NotificationCreate
+from app.services.notification_service import create_user_notification
 from app.services.project_service import get_project
 
 
@@ -97,6 +100,7 @@ async def upload_building_plan(
     )
 
     project_directory = PLAN_STORAGE / str(project.id)
+
     project_directory.mkdir(
         parents=True,
         exist_ok=True,
@@ -164,7 +168,10 @@ def get_building_plan(
         plan_id,
     )
 
-    if plan is None or plan.project_id != project.id:
+    if (
+        plan is None
+        or plan.project_id != project.id
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Building plan not found",
@@ -208,6 +215,12 @@ def change_plan_status(
     data: PlanStatusUpdate,
     current_user: User,
 ) -> BuildingPlan:
+    project = get_project(
+        db,
+        project_id,
+        current_user,
+    )
+
     plan = get_building_plan(
         db,
         project_id,
@@ -243,6 +256,86 @@ def change_plan_status(
     db.add(plan)
     db.commit()
     db.refresh(plan)
+
+    if data.status == PlanStatus.SUBMITTED:
+        if (
+            project.civil_engineer_id is not None
+            and project.civil_engineer_id != current_user.id
+        ):
+            create_user_notification(
+                db,
+                NotificationCreate(
+                    user_id=project.civil_engineer_id,
+                    project_id=project.id,
+                    type=NotificationType.BUILDING_PLAN,
+                    title="Building plan submitted",
+                    message=f'"{plan.title}" has been submitted for engineering review.',
+                    related_entity_id=plan.id,
+                ),
+            )
+
+    elif data.status == PlanStatus.ENGINEER_APPROVED:
+        if (
+            project.client_id is not None
+            and project.client_id != current_user.id
+        ):
+            create_user_notification(
+                db,
+                NotificationCreate(
+                    user_id=project.client_id,
+                    project_id=project.id,
+                    type=NotificationType.BUILDING_PLAN,
+                    title="Building plan approved by engineer",
+                    message=f'"{plan.title}" has passed engineering review and is ready for your final approval.',
+                    related_entity_id=plan.id,
+                ),
+            )
+
+    elif data.status == PlanStatus.REVISION_REQUESTED:
+        if (
+            project.architect_id is not None
+            and project.architect_id != current_user.id
+        ):
+            create_user_notification(
+                db,
+                NotificationCreate(
+                    user_id=project.architect_id,
+                    project_id=project.id,
+                    type=NotificationType.BUILDING_PLAN,
+                    title="Building plan revision requested",
+                    message=f'Revisions have been requested for "{plan.title}".',
+                    related_entity_id=plan.id,
+                ),
+            )
+
+    elif data.status == PlanStatus.CLIENT_APPROVED:
+        possible_recipient_ids = [
+            project.architect_id,
+            project.civil_engineer_id,
+            project.contractor_id,
+        ]
+
+        recipient_ids = {
+            recipient_id
+            for recipient_id in possible_recipient_ids
+            if (
+                recipient_id is not None
+                and recipient_id != current_user.id
+            )
+        }
+
+        for recipient_id in recipient_ids:
+            create_user_notification(
+                db,
+                NotificationCreate(
+                    user_id=recipient_id,
+                    project_id=project.id,
+                    type=NotificationType.BUILDING_PLAN,
+                    title="Building plan fully approved",
+                    message=f'"{plan.title}" has received final client approval.',
+                    related_entity_id=plan.id,
+                ),
+            )
 
     return plan
 

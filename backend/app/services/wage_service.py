@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.attendance import Attendance
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
 from app.models.wage import Wage, WageStatus
 from app.repositories.wage_repository import (
@@ -16,7 +17,9 @@ from app.repositories.wage_repository import (
     get_worker_wages,
     update_wage,
 )
+from app.schemas.notification import NotificationCreate
 from app.schemas.wage import WageCreate, WageUpdate
+from app.services.notification_service import create_user_notification
 from app.services.project_service import get_project
 from app.services.worker_service import get_project_worker
 
@@ -61,6 +64,42 @@ def calculate_work_units(
     result = db.scalar(statement)
 
     return Decimal(str(result or 0))
+
+
+def notify_wage_status(
+    db: Session,
+    project,
+    wage: Wage,
+    current_user: User,
+    title: str,
+    message: str,
+) -> None:
+    possible_recipient_ids = [
+        project.client_id,
+        project.civil_engineer_id,
+    ]
+
+    recipient_ids = {
+        recipient_id
+        for recipient_id in possible_recipient_ids
+        if (
+            recipient_id is not None
+            and recipient_id != current_user.id
+        )
+    }
+
+    for recipient_id in recipient_ids:
+        create_user_notification(
+            db,
+            NotificationCreate(
+                user_id=recipient_id,
+                project_id=project.id,
+                type=NotificationType.WAGE,
+                title=title,
+                message=message,
+                related_entity_id=wage.id,
+            ),
+        )
 
 
 def create_project_wage(
@@ -108,15 +147,21 @@ def create_project_wage(
         data.period_end,
     )
 
-    daily_wage = Decimal(str(worker.daily_wage))
+    daily_wage = Decimal(
+        str(worker.daily_wage)
+    )
 
     gross_wage = (
         total_work_units * daily_wage
-    ).quantize(Decimal("0.01"))
+    ).quantize(
+        Decimal("0.01")
+    )
 
     amount_paid = Decimal(
         str(data.amount_paid)
-    ).quantize(Decimal("0.01"))
+    ).quantize(
+        Decimal("0.01")
+    )
 
     if amount_paid > gross_wage:
         raise HTTPException(
@@ -126,7 +171,9 @@ def create_project_wage(
 
     balance_amount = (
         gross_wage - amount_paid
-    ).quantize(Decimal("0.01"))
+    ).quantize(
+        Decimal("0.01")
+    )
 
     wage_status = calculate_wage_status(
         gross_wage,
@@ -149,10 +196,24 @@ def create_project_wage(
         created_by=current_user.id,
     )
 
-    return create_wage(
+    wage = create_wage(
         db,
         wage,
     )
+
+    notify_wage_status(
+        db,
+        project,
+        wage,
+        current_user,
+        "Wage generated",
+        (
+            f"A wage record of ₹{wage.gross_wage} "
+            f"has been generated for the worker."
+        ),
+    )
+
+    return wage
 
 
 def list_project_wages(
@@ -234,6 +295,12 @@ def update_project_wage(
     data: WageUpdate,
     current_user: User,
 ) -> Wage:
+    project = get_project(
+        db,
+        project_id,
+        current_user,
+    )
+
     wage = get_project_wage(
         db,
         project_id,
@@ -247,6 +314,8 @@ def update_project_wage(
             detail="You do not have permission to update wages",
         )
 
+    previous_status = wage.status
+
     update_data = data.model_dump(
         exclude_unset=True,
     )
@@ -254,7 +323,9 @@ def update_project_wage(
     if "amount_paid" in update_data:
         amount_paid = Decimal(
             str(update_data["amount_paid"])
-        ).quantize(Decimal("0.01"))
+        ).quantize(
+            Decimal("0.01")
+        )
 
         if amount_paid > wage.gross_wage:
             raise HTTPException(
@@ -263,9 +334,12 @@ def update_project_wage(
             )
 
         wage.amount_paid = amount_paid
+
         wage.balance_amount = (
             wage.gross_wage - amount_paid
-        ).quantize(Decimal("0.01"))
+        ).quantize(
+            Decimal("0.01")
+        )
 
         wage.status = calculate_wage_status(
             wage.gross_wage,
@@ -273,12 +347,45 @@ def update_project_wage(
         )
 
     if "payment_date" in update_data:
-        wage.payment_date = update_data["payment_date"]
+        wage.payment_date = update_data[
+            "payment_date"
+        ]
 
     if "remarks" in update_data:
-        wage.remarks = update_data["remarks"]
+        wage.remarks = update_data[
+            "remarks"
+        ]
 
-    return update_wage(
+    wage = update_wage(
         db,
         wage,
     )
+
+    if wage.status != previous_status:
+        if wage.status == WageStatus.PARTIALLY_PAID:
+            notify_wage_status(
+                db,
+                project,
+                wage,
+                current_user,
+                "Wage partially paid",
+                (
+                    f"₹{wage.amount_paid} has been paid. "
+                    f"Remaining balance is ₹{wage.balance_amount}."
+                ),
+            )
+
+        elif wage.status == WageStatus.PAID:
+            notify_wage_status(
+                db,
+                project,
+                wage,
+                current_user,
+                "Wage payment completed",
+                (
+                    f"The wage payment of ₹{wage.gross_wage} "
+                    f"has been completed."
+                ),
+            )
+
+    return wage

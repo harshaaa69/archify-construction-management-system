@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.models.material import Material, MaterialStatus
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
 from app.repositories.material_repository import (
     create_material,
@@ -13,6 +14,8 @@ from app.repositories.material_repository import (
     update_material,
 )
 from app.schemas.material import MaterialCreate, MaterialUpdate
+from app.schemas.notification import NotificationCreate
+from app.services.notification_service import create_user_notification
 from app.services.project_service import get_project
 
 
@@ -45,6 +48,56 @@ def calculate_material_status(
         return MaterialStatus.LOW_STOCK
 
     return MaterialStatus.AVAILABLE
+
+
+def notify_material_stock_status(
+    db: Session,
+    project,
+    material: Material,
+    current_user: User,
+) -> None:
+    if material.status == MaterialStatus.AVAILABLE:
+        return
+
+    possible_recipient_ids = [
+        project.civil_engineer_id,
+        project.contractor_id,
+    ]
+
+    recipient_ids = {
+        recipient_id
+        for recipient_id in possible_recipient_ids
+        if (
+            recipient_id is not None
+            and recipient_id != current_user.id
+        )
+    }
+
+    if material.status == MaterialStatus.OUT_OF_STOCK:
+        title = "Material out of stock"
+        message = (
+            f'"{material.name}" is out of stock '
+            f"for this project."
+        )
+    else:
+        title = "Material stock running low"
+        message = (
+            f'"{material.name}" has reached its '
+            f"minimum stock level."
+        )
+
+    for recipient_id in recipient_ids:
+        create_user_notification(
+            db,
+            NotificationCreate(
+                user_id=recipient_id,
+                project_id=project.id,
+                type=NotificationType.MATERIAL,
+                title=title,
+                message=message,
+                related_entity_id=material.id,
+            ),
+        )
 
 
 def create_project_material(
@@ -84,10 +137,19 @@ def create_project_material(
         created_by=current_user.id,
     )
 
-    return create_material(
+    material = create_material(
         db,
         material,
     )
+
+    notify_material_stock_status(
+        db,
+        project,
+        material,
+        current_user,
+    )
+
+    return material
 
 
 def list_project_materials(
@@ -143,6 +205,12 @@ def update_project_material(
     data: MaterialUpdate,
     current_user: User,
 ) -> Material:
+    project = get_project(
+        db,
+        project_id,
+        current_user,
+    )
+
     material = get_project_material(
         db,
         project_id,
@@ -155,6 +223,8 @@ def update_project_material(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to update materials",
         )
+
+    previous_status = material.status
 
     update_data = data.model_dump(
         exclude_unset=True,
@@ -193,10 +263,26 @@ def update_project_material(
         material.minimum_quantity,
     )
 
-    return update_material(
+    material = update_material(
         db,
         material,
     )
+
+    if (
+        material.status != previous_status
+        and material.status in {
+            MaterialStatus.LOW_STOCK,
+            MaterialStatus.OUT_OF_STOCK,
+        }
+    ):
+        notify_material_stock_status(
+            db,
+            project,
+            material,
+            current_user,
+        )
+
+    return material
 
 
 def remove_project_material(

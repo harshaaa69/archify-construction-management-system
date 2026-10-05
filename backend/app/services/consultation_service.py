@@ -8,6 +8,7 @@ from app.models.consultation import (
     Consultation,
     ConsultationStatus,
 )
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
 from app.repositories.consultation_repository import (
     create_consultation,
@@ -21,6 +22,8 @@ from app.schemas.consultation import (
     ConsultationResponseCreate,
     ConsultationUpdate,
 )
+from app.schemas.notification import NotificationCreate
+from app.services.notification_service import create_user_notification
 from app.services.project_service import get_project
 
 
@@ -112,10 +115,28 @@ def create_project_consultation(
         status=ConsultationStatus.OPEN,
     )
 
-    return create_consultation(
+    consultation = create_consultation(
         db,
         consultation,
     )
+
+    if (
+        consultation.assigned_to is not None
+        and consultation.assigned_to != current_user.id
+    ):
+        create_user_notification(
+            db,
+            NotificationCreate(
+                user_id=consultation.assigned_to,
+                project_id=project.id,
+                type=NotificationType.CONSULTATION,
+                title="New consultation assigned",
+                message=f'You have been assigned a consultation: "{consultation.subject}".',
+                related_entity_id=consultation.id,
+            ),
+        )
+
+    return consultation
 
 
 def list_project_consultations(
@@ -198,6 +219,8 @@ def update_project_consultation(
             detail="You do not have permission to update this consultation",
         )
 
+    previous_assigned_to = consultation.assigned_to
+
     if "assigned_to" in update_data:
         validate_assigned_user(
             db,
@@ -231,10 +254,30 @@ def update_project_consultation(
 
         consultation.status = update_data["status"]
 
-    return update_consultation(
+    consultation = update_consultation(
         db,
         consultation,
     )
+
+    if (
+        "assigned_to" in update_data
+        and consultation.assigned_to is not None
+        and consultation.assigned_to != previous_assigned_to
+        and consultation.assigned_to != current_user.id
+    ):
+        create_user_notification(
+            db,
+            NotificationCreate(
+                user_id=consultation.assigned_to,
+                project_id=project.id,
+                type=NotificationType.CONSULTATION,
+                title="Consultation assigned to you",
+                message=f'You have been assigned the consultation: "{consultation.subject}".',
+                related_entity_id=consultation.id,
+            ),
+        )
+
+    return consultation
 
 
 def respond_to_project_consultation(
@@ -280,10 +323,25 @@ def respond_to_project_consultation(
     )
     consultation.status = ConsultationStatus.RESOLVED
 
-    return update_consultation(
+    consultation = update_consultation(
         db,
         consultation,
     )
+
+    if consultation.created_by != current_user.id:
+        create_user_notification(
+            db,
+            NotificationCreate(
+                user_id=consultation.created_by,
+                project_id=consultation.project_id,
+                type=NotificationType.CONSULTATION,
+                title="Consultation response received",
+                message=f'Your consultation "{consultation.subject}" has received a response.',
+                related_entity_id=consultation.id,
+            ),
+        )
+
+    return consultation
 
 
 def close_project_consultation(
@@ -318,7 +376,25 @@ def close_project_consultation(
 
     consultation.status = ConsultationStatus.CLOSED
 
-    return update_consultation(
+    consultation = update_consultation(
         db,
         consultation,
     )
+
+    if (
+        consultation.responded_by is not None
+        and consultation.responded_by != current_user.id
+    ):
+        create_user_notification(
+            db,
+            NotificationCreate(
+                user_id=consultation.responded_by,
+                project_id=consultation.project_id,
+                type=NotificationType.CONSULTATION,
+                title="Consultation closed",
+                message=f'The consultation "{consultation.subject}" has been closed.',
+                related_entity_id=consultation.id,
+            ),
+        )
+
+    return consultation
