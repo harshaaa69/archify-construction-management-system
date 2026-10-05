@@ -1,3 +1,4 @@
+from app.models.attendance import Attendance, AttendanceStatus
 from app.models.building_plan import BuildingPlan, PlanStatus
 from app.models.building_plan_review import BuildingPlanReview
 from app.models.material import Material, MaterialStatus
@@ -11,6 +12,8 @@ from app.models.user import User, UserRole
 from app.models.worker import Worker, WorkerStatus
 
 __all__ = [
+    "Attendance",
+    "AttendanceStatus",
     "BuildingPlan",
     "BuildingPlanReview",
     "Material",
