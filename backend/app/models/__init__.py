@@ -12,6 +12,7 @@ from app.models.milestone import (
     MilestonePriority,
     MilestoneStatus,
 )
+from app.models.notification import Notification, NotificationType
 from app.models.project import Project, ProjectStatus
 from app.models.user import User, UserRole
 from app.models.wage import Wage, WageStatus
@@ -30,6 +31,8 @@ __all__ = [
     "Milestone",
     "MilestonePriority",
     "MilestoneStatus",
+    "Notification",
+    "NotificationType",
     "PlanStatus",
     "Project",
     "ProjectStatus",
