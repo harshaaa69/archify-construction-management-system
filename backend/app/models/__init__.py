@@ -9,6 +9,7 @@ from app.models.consultation import (
 )
 from app.models.material import Material, MaterialStatus
 from app.models.material_usage import MaterialUsage
+from app.models.message import Message
 from app.models.milestone import (
     Milestone,
     MilestonePriority,

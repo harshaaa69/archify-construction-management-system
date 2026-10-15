@@ -8,6 +8,7 @@ from app.api import (
     consultations,
     material_usage,
     materials,
+    messages,
     milestones,
     notifications,
     portfolios,
@@ -34,6 +35,7 @@ router.include_router(workers.router)
 router.include_router(attendance.router)
 router.include_router(wages.router)
 router.include_router(consultations.router)
+router.include_router(messages.router)
 router.include_router(notifications.router)
 router.include_router(reviews.router)
 router.include_router(portfolios.router)
