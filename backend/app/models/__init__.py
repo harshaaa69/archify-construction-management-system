@@ -17,6 +17,7 @@ from app.models.notification import Notification, NotificationType
 from app.models.portfolio import PortfolioItem
 from app.models.project import Project, ProjectStatus
 from app.models.review import Review
+from app.models.site_update import SiteUpdate
 from app.models.user import User, UserRole
 from app.models.wage import Wage, WageStatus
 from app.models.worker import Worker, WorkerStatus

@@ -12,6 +12,7 @@ from app.api import (
     portfolios,
     projects,
     reviews,
+    site_updates,
     users,
     wages,
     workers,
@@ -33,3 +34,4 @@ router.include_router(consultations.router)
 router.include_router(notifications.router)
 router.include_router(reviews.router)
 router.include_router(portfolios.router)
+router.include_router(site_updates.router)
