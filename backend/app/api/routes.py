@@ -6,6 +6,7 @@ from app.api import (
     auth,
     building_plans,
     consultations,
+    material_usage,
     materials,
     milestones,
     notifications,
@@ -26,7 +27,9 @@ router.include_router(users.router)
 router.include_router(projects.router)
 router.include_router(building_plans.router)
 router.include_router(milestones.router)
+router.include_router(site_updates.router)
 router.include_router(materials.router)
+router.include_router(material_usage.router)
 router.include_router(workers.router)
 router.include_router(attendance.router)
 router.include_router(wages.router)
@@ -34,4 +37,3 @@ router.include_router(consultations.router)
 router.include_router(notifications.router)
 router.include_router(reviews.router)
 router.include_router(portfolios.router)
-router.include_router(site_updates.router)
