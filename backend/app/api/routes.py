@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from app.api import (
     attendance,
     auth,
+    bidding_predictions,
     building_plans,
     consultations,
     material_usage,
@@ -39,3 +40,4 @@ router.include_router(messages.router)
 router.include_router(notifications.router)
 router.include_router(reviews.router)
 router.include_router(portfolios.router)
+router.include_router(bidding_predictions.router)

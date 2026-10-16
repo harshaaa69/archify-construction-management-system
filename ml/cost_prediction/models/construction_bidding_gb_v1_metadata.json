@@ -1,0 +1,67 @@
+{
+  "model_name": "ARCHIFY Experimental Construction Bidding Estimator",
+  "model_version": "1.0",
+  "algorithm": "GradientBoostingRegressor",
+  "target_transformation": "log1p",
+  "inverse_transformation": "expm1",
+  "target_column": "total_bid",
+  "feature_columns": [
+    "bid_year",
+    "bid_month",
+    "unique_pay_items",
+    "unique_categories",
+    "unique_units",
+    "quantity_TON",
+    "quantity_CY",
+    "quantity_LF",
+    "quantity_SY",
+    "quantity_SF",
+    "quantity_LBS",
+    "quantity_EACH",
+    "primary_location",
+    "job_category_description"
+  ],
+  "numerical_features": [
+    "bid_year",
+    "bid_month",
+    "unique_pay_items",
+    "unique_categories",
+    "unique_units",
+    "quantity_TON",
+    "quantity_CY",
+    "quantity_LF",
+    "quantity_SY",
+    "quantity_SF",
+    "quantity_LBS",
+    "quantity_EACH"
+  ],
+  "categorical_features": [
+    "primary_location",
+    "job_category_description"
+  ],
+  "training_records": 9124,
+  "test_records": 1496,
+  "training_project_count": 2847,
+  "test_project_count": 503,
+  "random_state": 42,
+  "test_metrics": {
+    "mae": 1322982.3017520423,
+    "rmse": 8500254.845945297,
+    "r2": 0.395306880536741,
+    "median_percentage_error": 26.10227832572506
+  },
+  "python_version": "3.11.16",
+  "scikit_learn_version": "1.9.1",
+  "numpy_version": "2.4.6",
+  "pandas_version": "3.0.6",
+  "dataset_scope": "Historical infrastructure construction contractor bids",
+  "currency": "Not independently verified",
+  "deployment_status": "Experimental only",
+  "limitations": [
+    "Not validated for residential construction costs",
+    "Location codes have not been mapped to real locations",
+    "Physical quantity features were reconstructed from historical bid records",
+    "Pre-bid availability of all features has not been established",
+    "Model predictions may have substantial percentage errors"
+  ]
+}

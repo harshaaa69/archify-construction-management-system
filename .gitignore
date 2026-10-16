@@ -50,9 +50,10 @@ frontend/.env.production.local
 backend/.env
 backend/storage/
 
-ml/models/*.pkl
-ml/models/*.joblib
-ml/models/*.pickle
-
 datasets/raw/
 datasets/processed/
+
+ml/**/.venv/
+ml/**/data/
+ml/**/models/*.joblib
+ml/**/.ipynb_checkpoints/
