@@ -1,32 +1,75 @@
+
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 
-import Sidebar from "@/components/dashboard/sidebar";
+import Sidebar, {
+  DashboardIcon,
+} from "@/components/dashboard/sidebar";
 import Topbar from "@/components/dashboard/topbar";
-import {
-  getCurrentUser,
-  getProjects,
-} from "@/lib/api";
+import { getCurrentUser, getProjects } from "@/lib/api";
 import {
   clearSession,
   getAccessToken,
   getStoredUser,
   updateStoredUser,
 } from "@/lib/auth-storage";
-import { User } from "@/types/auth";
-import { Project } from "@/types/project";
+import type { User } from "@/types/auth";
+import type { Project } from "@/types/project";
+import "./dashboard.css";
+
+const roleTitles: Record<User["role"], string> = {
+  admin: "Administration",
+  client: "Client workspace",
+  architect: "Design workspace",
+  civil_engineer: "Engineering workspace",
+  contractor: "Contractor workspace",
+  worker: "Worker workspace",
+};
+
+const currency = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+});
+
+function formatStatus(status: string) {
+  return status.replace(/_/g, " ");
+}
+
+function getProgress(value: number) {
+  return Math.max(0, Math.min(100, Number(value) || 0));
+}
+
+function formatDate(date: string) {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "Date unavailable";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(parsed);
+}
 
 export default function DashboardPage() {
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
 
   const [user, setUser] = useState<User | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [projectError, setProjectError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    async function initializeDashboard() {
+    let cancelled = false;
+
+    async function initialize() {
       const token = getAccessToken();
 
       if (!token) {
@@ -35,292 +78,468 @@ export default function DashboardPage() {
         return;
       }
 
-      const storedUser = getStoredUser();
+      const stored = getStoredUser();
 
-      if (storedUser) {
-        setUser(storedUser);
-      }
+      if (stored && !cancelled) setUser(stored);
+
+      let currentUser: User;
 
       try {
-        const [currentUser, projectData] = await Promise.all([
-          getCurrentUser(token),
-          getProjects(token),
-        ]);
-
-        updateStoredUser(currentUser);
-        setUser(currentUser);
-        setProjects(projectData);
+        currentUser = await getCurrentUser(token);
       } catch {
+        if (!cancelled) {
+          clearSession();
+          router.replace("/login");
+        }
+        return;
+      }
+
+      if (cancelled) return;
+
+      if (!currentUser.is_active) {
         clearSession();
         router.replace("/login");
+        return;
+      }
+
+      updateStoredUser(currentUser);
+      setUser(currentUser);
+
+      try {
+        const data = await getProjects(token);
+
+        if (!cancelled) {
+          setProjects(data);
+          setProjectError("");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setProjectError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load projects",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
-    initializeDashboard();
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
-  const statistics = useMemo(() => {
-    const totalProjects = projects.length;
+  async function refreshProjects() {
+    const token = getAccessToken();
 
-    const activeProjects = projects.filter(
-      (project) =>
-        project.status === "planning" ||
-        project.status === "in_progress" ||
-        project.status === "on_hold",
+    if (!token || refreshing) return;
+
+    setRefreshing(true);
+    setProjectError("");
+
+    try {
+      const data = await getProjects(token);
+      setProjects(data);
+    } catch (error) {
+      setProjectError(
+        error instanceof Error
+          ? error.message
+          : "Unable to refresh projects",
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  const statistics = useMemo(() => {
+    const total = projects.length;
+
+    const active = projects.filter((project) =>
+      ["planning", "in_progress", "on_hold"].includes(project.status),
     ).length;
 
-    const averageProgress =
-      totalProjects > 0
-        ? Math.round(
-            projects.reduce(
-              (total, project) =>
-                total + project.progress_percentage,
-              0,
-            ) / totalProjects,
-          )
-        : 0;
+    const completed = projects.filter(
+      (project) => project.status === "completed",
+    ).length;
 
-    const totalBudget = projects.reduce(
-      (total, project) =>
-        total + Number(project.budget),
+    const progress = total
+      ? Math.round(
+          projects.reduce(
+            (sum, project) =>
+              sum + getProgress(project.progress_percentage),
+            0,
+          ) / total,
+        )
+      : 0;
+
+    const budget = projects.reduce(
+      (sum, project) => sum + (Number(project.budget) || 0),
       0,
     );
 
-    return {
-      totalProjects,
-      activeProjects,
-      averageProgress,
-      totalBudget,
-    };
+    return { total, active, completed, progress, budget };
   }, [projects]);
 
-  const recentProjects = projects.slice(0, 4);
+  const recentProjects = useMemo(
+    () =>
+      [...projects]
+        .sort((a, b) => {
+          const first = new Date(a.created_at).getTime() || 0;
+          const second = new Date(b.created_at).getTime() || 0;
+          return second - first;
+        })
+        .slice(0, 5),
+    [projects],
+  );
 
-  if (loading) {
+  if (loading || !user) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f5f5f7]">
-        <p className="text-sm font-medium text-[#6e6e73]">
-          Loading workspace...
-        </p>
+      <main className="db-loading">
+        <div className="db-loading-mark">A</div>
+        <div className="db-loading-bar">
+          <span />
+        </div>
+        <p>Preparing your workspace</p>
       </main>
     );
   }
 
-  if (!user) {
-    return null;
-  }
-
   return (
-    <div className="min-h-screen bg-[#f5f5f7]">
+    <div className="db-app">
       <Sidebar role={user.role} />
 
-      <div className="lg:pl-64">
+      <div className="db-page-shell">
         <Topbar user={user} />
 
-        <main className="px-6 py-8 lg:px-10 lg:py-10">
-          <div className="mx-auto max-w-7xl">
-            <div className="flex flex-col gap-3">
-              <p className="text-sm font-medium uppercase tracking-[0.16em] text-[#86868b]">
-                Dashboard
-              </p>
+        <main className="db-main">
+          <div className="db-content">
+            <motion.section
+              className="db-welcome"
+              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55 }}
+            >
+              <div>
+                <span className="db-eyebrow">
+                  WORKSPACE / {roleTitles[user.role].toUpperCase()}
+                </span>
 
-              <h1 className="text-4xl font-semibold tracking-[-0.04em] text-[#1d1d1f] sm:text-5xl">
-                Project overview
-              </h1>
+                <h1>
+                  Welcome back,
+                  <br />
+                  <span>{user.full_name.split(" ")[0]}.</span>
+                </h1>
 
-              <p className="max-w-2xl text-[#6e6e73]">
-                Monitor construction activity, project progress,
-                budgets and important updates from one workspace.
-              </p>
-            </div>
-
-            <section className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-[1.75rem] bg-white p-6 shadow-sm">
-                <p className="text-sm font-medium text-[#6e6e73]">
-                  Total Projects
-                </p>
-
-                <p className="mt-5 text-4xl font-semibold tracking-tight">
-                  {statistics.totalProjects}
-                </p>
-
-                <p className="mt-2 text-sm text-[#86868b]">
-                  Projects connected to your account
+                <p>
+                  Your projects, progress and priorities in one
+                  beautifully connected place.
                 </p>
               </div>
 
-              <div className="rounded-[1.75rem] bg-white p-6 shadow-sm">
-                <p className="text-sm font-medium text-[#6e6e73]">
-                  Active Projects
-                </p>
+              <div className="db-welcome-actions">
+                <button
+                  type="button"
+                  className="db-refresh-button"
+                  onClick={refreshProjects}
+                  disabled={refreshing}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className={refreshing ? "db-spinning" : ""}
+                  >
+                    <path d="M20 7v5h-5M4 17v-5h5" />
+                    <path d="M5.5 9A7 7 0 0 1 18 7l2 5M4 12l2 5a7 7 0 0 0 12.5-2" />
+                  </svg>
+                  {refreshing ? "Refreshing" : "Refresh"}
+                </button>
 
-                <p className="mt-5 text-4xl font-semibold tracking-tight">
-                  {statistics.activeProjects}
-                </p>
-
-                <p className="mt-2 text-sm text-[#86868b]">
-                  Currently active or under planning
-                </p>
+                <Link href="/dashboard/projects" className="db-primary-button">
+                  View projects
+                  <DashboardIcon name="arrow" size={17} />
+                </Link>
               </div>
+            </motion.section>
 
-              <div className="rounded-[1.75rem] bg-white p-6 shadow-sm">
-                <p className="text-sm font-medium text-[#6e6e73]">
-                  Average Progress
-                </p>
-
-                <p className="mt-5 text-4xl font-semibold tracking-tight">
-                  {statistics.averageProgress}%
-                </p>
-
-                <p className="mt-2 text-sm text-[#86868b]">
-                  Across available projects
-                </p>
+            {projectError && (
+              <div className="db-error" role="alert">
+                <span>
+                  Project data could not be loaded: {projectError}
+                </span>
+                <button
+                  type="button"
+                  onClick={refreshProjects}
+                  disabled={refreshing}
+                >
+                  Retry
+                </button>
               </div>
+            )}
 
-              <div className="rounded-[1.75rem] bg-[#1d1d1f] p-6 text-white shadow-sm">
-                <p className="text-sm font-medium text-white/60">
-                  Total Budget
-                </p>
+            <motion.section
+              className="db-stat-grid"
+              aria-label="Project statistics"
+              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.1 }}
+            >
+              <article className="db-stat-card">
+                <div className="db-stat-top">
+                  <span>Total projects</span>
+                  <span className="db-stat-icon">
+                    <DashboardIcon name="projects" />
+                  </span>
+                </div>
+                <strong>{statistics.total}</strong>
+                <p>Projects visible to your account</p>
+                <div className="db-stat-bottom">PORTFOLIO OVERVIEW</div>
+              </article>
 
-                <p className="mt-5 text-3xl font-semibold tracking-tight">
-                  ₹
-                  {statistics.totalBudget.toLocaleString(
-                    "en-IN",
-                  )}
-                </p>
+              <article className="db-stat-card">
+                <div className="db-stat-top">
+                  <span>Active projects</span>
+                  <span className="db-stat-icon">
+                    <DashboardIcon name="milestones" />
+                  </span>
+                </div>
+                <strong>{statistics.active}</strong>
+                <p>Planning, ongoing or on hold</p>
+                <div className="db-stat-bottom">
+                  {statistics.completed} COMPLETED
+                </div>
+              </article>
 
-                <p className="mt-2 text-sm text-white/50">
-                  Combined project budget
-                </p>
-              </div>
-            </section>
+              <article className="db-stat-card">
+                <div className="db-stat-top">
+                  <span>Average progress</span>
+                  <span className="db-stat-icon">
+                    <DashboardIcon name="reports" />
+                  </span>
+                </div>
+                <strong>{statistics.progress}<small>%</small></strong>
+                <p>Across accessible projects</p>
+                <div
+                  className="db-stat-progress"
+                  role="progressbar"
+                  aria-label="Average project progress"
+                  aria-valuenow={statistics.progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <motion.span
+                    initial={reducedMotion ? false : { width: 0 }}
+                    animate={{ width: `${statistics.progress}%` }}
+                    transition={{ duration: 0.85, delay: 0.4 }}
+                  />
+                </div>
+              </article>
 
-            <section className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-              <div className="rounded-[2rem] bg-white p-7 shadow-sm">
-                <div>
-                  <p className="text-sm font-medium text-[#6e6e73]">
-                    Recent Projects
-                  </p>
+              <article className="db-stat-card db-stat-card-dark">
+                <div className="db-stat-top">
+                  <span>Combined budget</span>
+                  <span className="db-stat-icon">
+                    <DashboardIcon name="payments" />
+                  </span>
+                </div>
+                <strong className="db-budget-value">
+                  {currency.format(statistics.budget)}
+                </strong>
+                <p>Budget across accessible projects</p>
+                <div className="db-stat-bottom">FINANCIAL OVERVIEW</div>
+              </article>
+            </motion.section>
 
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight">
-                    Project activity
-                  </h2>
+            <div className="db-content-grid">
+              <motion.section
+                className="db-panel db-project-panel"
+                initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.6 }}
+              >
+                <div className="db-panel-heading">
+                  <div>
+                    <span className="db-panel-overline">
+                      PROJECT PORTFOLIO
+                    </span>
+                    <h2>Recent projects</h2>
+                    <p>Keep your next steps in sight.</p>
+                  </div>
+                  <Link href="/dashboard/projects" className="db-panel-link">
+                    View all
+                    <DashboardIcon name="arrow" size={16} />
+                  </Link>
                 </div>
 
                 {recentProjects.length === 0 ? (
-                  <div className="flex h-64 items-center justify-center">
-                    <div className="text-center">
-                      <p className="font-medium text-[#1d1d1f]">
-                        No projects yet
-                      </p>
-
-                      <p className="mt-2 text-sm text-[#86868b]">
-                        Project activity will appear here.
-                      </p>
+                  <div className="db-empty-projects">
+                    <div className="db-empty-icon">
+                      <DashboardIcon name="projects" size={26} />
                     </div>
+                    <h3>No projects to display</h3>
+                    <p>
+                      Projects available to your account will appear here.
+                    </p>
+                    <Link href="/dashboard/projects">
+                      Open projects
+                      <DashboardIcon name="arrow" size={16} />
+                    </Link>
                   </div>
                 ) : (
-                  <div className="mt-7 divide-y divide-black/5">
-                    {recentProjects.map((project) => (
-                      <button
-                        key={project.id}
-                        type="button"
-                        onClick={() =>
-                          router.push(
-                            `/dashboard/projects/${project.id}`,
-                          )
-                        }
-                        className="flex w-full items-center justify-between gap-5 py-5 text-left"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-[#1d1d1f]">
-                            {project.name}
-                          </p>
+                  <div className="db-project-list">
+                    {recentProjects.map((project, index) => {
+                      const progress = getProgress(
+                        project.progress_percentage,
+                      );
 
-                          <p className="mt-1 text-sm text-[#86868b]">
-                            {project.location}
-                          </p>
-                        </div>
+                      return (
+                        <motion.div
+                          key={project.id}
+                          initial={
+                            reducedMotion
+                              ? false
+                              : { opacity: 0, x: -12 }
+                          }
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: index * 0.07 + 0.2 }}
+                        >
+                          <Link
+                            href={`/dashboard/projects/${project.id}`}
+                            className="db-project-row"
+                          >
+                            <span className="db-project-row-number">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
 
-                        <div className="text-right">
-                          <p className="font-medium">
-                            {project.progress_percentage}%
-                          </p>
+                            <div className="db-project-row-info">
+                              <strong>{project.name}</strong>
+                              <span>
+                                {project.location || "Location not set"}
+                                {" · "}
+                                {formatDate(project.created_at)}
+                              </span>
+                            </div>
 
-                          <p className="mt-1 text-xs capitalize text-[#86868b]">
-                            {project.status.replace("_", " ")}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
+                            <div className="db-project-row-progress">
+                              <div>
+                                <span>{formatStatus(project.status)}</span>
+                                <strong>{progress}%</strong>
+                              </div>
+                              <div className="db-project-track">
+                                <span style={{ width: `${progress}%` }} />
+                              </div>
+                            </div>
+
+                            <span className="db-project-row-arrow">
+                              <DashboardIcon name="arrow" size={17} />
+                            </span>
+                          </Link>
+                        </motion.div>
+                      );
+                    })}
                   </div>
                 )}
-              </div>
+              </motion.section>
 
-              <div className="rounded-[2rem] bg-white p-7 shadow-sm">
-                <p className="text-sm font-medium text-[#6e6e73]">
-                  Account
-                </p>
-
-                <div className="mt-7 space-y-5">
+              <motion.section
+                className="db-panel db-account-panel"
+                initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+              >
+                <div className="db-panel-heading">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.12em] text-[#86868b]">
-                      Name
-                    </p>
-
-                    <p className="mt-1 font-medium">
-                      {user.full_name}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.12em] text-[#86868b]">
-                      Role
-                    </p>
-
-                    <p className="mt-1 font-medium capitalize">
-                      {user.role.replace("_", " ")}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.12em] text-[#86868b]">
-                      Email
-                    </p>
-
-                    <p className="mt-1 font-medium">
-                      {user.email}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.12em] text-[#86868b]">
-                      Account status
-                    </p>
-
-                    <p className="mt-1 font-medium">
-                      {user.is_active
-                        ? "Active"
-                        : "Inactive"}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.12em] text-[#86868b]">
-                      Verification
-                    </p>
-
-                    <p className="mt-1 font-medium">
-                      {user.is_verified
-                        ? "Verified"
-                        : "Pending verification"}
-                    </p>
+                    <span className="db-panel-overline">
+                      PERSONAL WORKSPACE
+                    </span>
+                    <h2>Account overview</h2>
+                    <p>Your access and identity.</p>
                   </div>
                 </div>
+
+                <div className="db-account-identity">
+                  <div className="db-account-avatar">
+                    {user.full_name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part.charAt(0))
+                      .join("")
+                      .toUpperCase()}
+                  </div>
+                  <div>
+                    <strong>{user.full_name}</strong>
+                    <span>{roleTitles[user.role]}</span>
+                  </div>
+                </div>
+
+                <div className="db-account-details">
+                  <div>
+                    <span>EMAIL ADDRESS</span>
+                    <strong>{user.email}</strong>
+                  </div>
+                  <div>
+                    <span>ACCOUNT ROLE</span>
+                    <strong>{user.role.replace(/_/g, " ")}</strong>
+                  </div>
+                  <div>
+                    <span>ACCOUNT STATUS</span>
+                    <strong className="db-account-status">
+                      <span className="db-system-dot" />
+                      {user.is_active ? "Active" : "Inactive"}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>VERIFICATION</span>
+                    <strong>
+                      {user.is_verified ? "Verified" : "Pending verification"}
+                    </strong>
+                  </div>
+                </div>
+              </motion.section>
+            </div>
+
+            <motion.section
+              className="db-bottom-banner"
+              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.55 }}
+            >
+              <div className="db-banner-pattern" aria-hidden="true" />
+              <div>
+                <span>ARCHIFY / CONNECTED CONSTRUCTION</span>
+                <h2>
+                  Better visibility.
+                  <br />
+                  <em>Better building.</em>
+                </h2>
+                <p>
+                  From the first plan to the final update, stay connected
+                  to what matters.
+                </p>
               </div>
-            </section>
+              <Link href="/dashboard/projects">
+                Explore your projects
+                <DashboardIcon name="arrow" size={17} />
+              </Link>
+            </motion.section>
+
+            <footer className="db-page-footer">
+              <span>ARCHIFY · CONSTRUCTION MANAGEMENT</span>
+              <span>DESIGNED FOR CLARITY</span>
+            </footer>
           </div>
         </main>
       </div>

@@ -1,12 +1,23 @@
+
 "use client";
 
 import { useRouter } from "next/navigation";
-
+import { motion } from "motion/react";
 import { clearSession } from "@/lib/auth-storage";
-import { User } from "@/types/auth";
+import type { User } from "@/types/auth";
 
-interface TopbarProps {
+type TopbarProps = {
   user: User;
+};
+
+function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
 }
 
 export default function Topbar({ user }: TopbarProps) {
@@ -18,30 +29,46 @@ export default function Topbar({ user }: TopbarProps) {
   }
 
   return (
-    <header className="flex h-20 items-center justify-between border-b border-black/5 bg-white/80 px-6 backdrop-blur-xl lg:px-10">
-      <div>
-        <p className="text-sm text-[#6e6e73]">Welcome back</p>
-        <p className="font-semibold text-[#1d1d1f]">{user.full_name}</p>
+    <header className="db-topbar">
+      <div className="db-topbar-left">
+        <span className="db-topbar-eyebrow">ARCHIFY / WORKSPACE</span>
+        <span className="db-topbar-location">
+          Your construction command centre
+        </span>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="hidden text-right sm:block">
-          <p className="text-sm font-medium text-[#1d1d1f]">
-            {user.email}
-          </p>
-
-          <p className="text-xs capitalize text-[#86868b]">
-            {user.role.replace("_", " ")}
-          </p>
+      <div className="db-topbar-right">
+        <div className="db-topbar-user-info">
+          <strong>{user.full_name}</strong>
+          <span>{user.role.replace(/_/g, " ")}</span>
         </div>
 
-        <button
+        <div className="db-topbar-avatar" aria-label={user.full_name}>
+          {getInitials(user.full_name)}
+        </div>
+
+        <motion.button
           type="button"
+          className="db-logout-button"
           onClick={handleLogout}
-          className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm font-medium transition hover:bg-[#f5f5f7]"
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
         >
           Sign out
-        </button>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </motion.button>
       </div>
     </header>
   );
