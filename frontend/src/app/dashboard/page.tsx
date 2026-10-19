@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -9,6 +8,8 @@ import Sidebar from "@/components/dashboard/sidebar";
 import Topbar from "@/components/dashboard/topbar";
 import ClientDashboard from "@/components/dashboard/client-dashboard";
 import ArchitectDashboard from "@/components/dashboard/architect-dashboard";
+import CivilEngineerDashboard from "@/components/dashboard/civil-engineer-dashboard";
+
 import { getCurrentUser, getProjects } from "@/lib/api";
 import {
   clearSession,
@@ -16,12 +17,14 @@ import {
   getStoredUser,
   updateStoredUser,
 } from "@/lib/auth-storage";
+
 import type { User } from "@/types/auth";
 import type { Project } from "@/types/project";
 
 import "./dashboard.css";
 import "./client-dashboard.css";
 import "./architect-dashboard.css";
+import "./civil-engineer-dashboard.css";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -101,7 +104,9 @@ export default function DashboardPage() {
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
@@ -115,7 +120,9 @@ export default function DashboardPage() {
   const refreshProjects = useCallback(async () => {
     const accessToken = getAccessToken();
 
-    if (!accessToken || refreshing) return;
+    if (!accessToken || refreshing) {
+      return;
+    }
 
     setRefreshing(true);
     setProjectError("");
@@ -170,7 +177,13 @@ export default function DashboardPage() {
       0,
     );
 
-    return { total, active, completed, progress, budget };
+    return {
+      total,
+      active,
+      completed,
+      progress,
+      budget,
+    };
   }, [projects]);
 
   const recent = useMemo(
@@ -189,9 +202,11 @@ export default function DashboardPage() {
     return (
       <main className="db-loading">
         <div className="db-loading-mark">A</div>
+
         <div className="db-loading-bar">
           <span />
         </div>
+
         <p>Preparing your workspace</p>
       </main>
     );
@@ -223,12 +238,22 @@ export default function DashboardPage() {
               refreshing={refreshing}
               projectError={projectError}
             />
+          ) : user.role === "civil_engineer" ? (
+            <CivilEngineerDashboard
+              user={user}
+              projects={projects}
+              token={token}
+              onRefresh={refreshProjects}
+              refreshing={refreshing}
+              projectError={projectError}
+            />
           ) : (
             <div className="db-content">
               <section className="db-welcome">
                 <div>
                   <span className="db-eyebrow">
-                    ARCHIFY / {displayStatus(user.role).toUpperCase()}
+                    ARCHIFY /{" "}
+                    {displayStatus(user.role).toUpperCase()}
                   </span>
 
                   <h1>
@@ -240,8 +265,8 @@ export default function DashboardPage() {
                   </h1>
 
                   <p>
-                    Your projects, progress and priorities in one
-                    connected workspace.
+                    Your projects, progress and priorities
+                    in one connected workspace.
                   </p>
                 </div>
 
@@ -267,7 +292,8 @@ export default function DashboardPage() {
               {projectError && (
                 <div className="db-error" role="alert">
                   <span>
-                    Projects could not be loaded: {projectError}
+                    Projects could not be loaded:{" "}
+                    {projectError}
                   </span>
 
                   <button
@@ -287,6 +313,7 @@ export default function DashboardPage() {
                   </div>
 
                   <strong>{statistics.total}</strong>
+
                   <p>Projects visible to your account</p>
 
                   <div className="db-stat-bottom">
@@ -300,6 +327,7 @@ export default function DashboardPage() {
                   </div>
 
                   <strong>{statistics.active}</strong>
+
                   <p>Planning, ongoing or on hold</p>
 
                   <div className="db-stat-bottom">
@@ -354,7 +382,10 @@ export default function DashboardPage() {
                       </span>
 
                       <h2>Recent projects</h2>
-                      <p>Your most recently updated projects.</p>
+
+                      <p>
+                        Your most recently updated projects.
+                      </p>
                     </div>
 
                     <Link
@@ -370,8 +401,8 @@ export default function DashboardPage() {
                       <h3>No projects to display</h3>
 
                       <p>
-                        Projects available to your account will
-                        appear here.
+                        Projects available to your account
+                        will appear here.
                       </p>
 
                       <Link href="/dashboard/projects">
@@ -444,6 +475,7 @@ export default function DashboardPage() {
                       </span>
 
                       <h2>Account overview</h2>
+
                       <p>Your access and identity.</p>
                     </div>
                   </div>
@@ -461,7 +493,10 @@ export default function DashboardPage() {
 
                     <div>
                       <strong>{user.full_name}</strong>
-                      <span>{displayStatus(user.role)}</span>
+
+                      <span>
+                        {displayStatus(user.role)}
+                      </span>
                     </div>
                   </div>
 
@@ -473,6 +508,7 @@ export default function DashboardPage() {
 
                     <div>
                       <span>ACCOUNT ROLE</span>
+
                       <strong>
                         {displayStatus(user.role)}
                       </strong>
@@ -483,6 +519,7 @@ export default function DashboardPage() {
 
                       <strong className="db-account-status">
                         <span className="db-system-dot" />
+
                         {user.is_active
                           ? "Active"
                           : "Inactive"}
@@ -533,6 +570,7 @@ export default function DashboardPage() {
                 <span>
                   ARCHIFY · CONSTRUCTION MANAGEMENT
                 </span>
+
                 <span>DESIGNED FOR CLARITY</span>
               </footer>
             </div>
