@@ -1,0 +1,29 @@
+{
+  "selected_model": "Histogram Gradient Boosting",
+  "validation_results": {
+    "Dummy Median": {
+      "mae": 3321843.5872,
+      "rmse": 13997396.1242,
+      "r2": -0.032707,
+      "median_percentage_error": 74.5247
+    },
+    "Random Forest": {
+      "mae": 1320960.1467,
+      "rmse": 8443308.3464,
+      "r2": 0.624242,
+      "median_percentage_error": 24.4043
+    },
+    "Histogram Gradient Boosting": {
+      "mae": 1221711.9789,
+      "rmse": 7998406.1287,
+      "r2": 0.662798,
+      "median_percentage_error": 23.0978
+    }
+  },
+  "test_metrics": {
+    "mae": 1214744.1677,
+    "rmse": 7797566.004,
+    "r2": 0.583693,
+    "median_percentage_error": 23.6185
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "model_name": "ARCHIFY Contractor Bidding Estimator",
+  "model_version": "2.0",
+  "selected_algorithm": "Histogram Gradient Boosting",
+  "created_at": "2026-10-19T09:29:12.079096+00:00",
+  "dataset": "bidding_scope_features.csv",
+  "dataset_scope": "Historical infrastructure contractor bids",
+  "target": "total_bid",
+  "feature_columns": [
+    "bid_year",
+    "bid_month",
+    "unique_pay_items",
+    "unique_categories",
+    "unique_units",
+    "quantity_TON",
+    "quantity_CY",
+    "quantity_LF",
+    "quantity_SY",
+    "quantity_SF",
+    "quantity_LBS",
+    "quantity_EACH",
+    "primary_location",
+    "job_category_description"
+  ],
+  "numerical_features": [
+    "bid_year",
+    "bid_month",
+    "unique_pay_items",
+    "unique_categories",
+    "unique_units",
+    "quantity_TON",
+    "quantity_CY",
+    "quantity_LF",
+    "quantity_SY",
+    "quantity_SF",
+    "quantity_LBS",
+    "quantity_EACH"
+  ],
+  "categorical_features": [
+    "primary_location",
+    "job_category_description"
+  ],
+  "currency": "Unverified",
+  "deployment_status": "Experimental",
+  "selection_metric": "validation_mae",
+  "split_strategy": "GroupShuffleSplit by job_id",
+  "random_state": 42,
+  "training_records": 6831,
+  "validation_records": 1763,
+  "test_records": 2026,
+  "training_jobs": 2144,
+  "validation_jobs": 536,
+  "test_jobs": 670,
+  "validation_results": {
+    "Dummy Median": {
+      "mae": 3321843.5872,
+      "rmse": 13997396.1242,
+      "r2": -0.032707,
+      "median_percentage_error": 74.5247
+    },
+    "Random Forest": {
+      "mae": 1320960.1467,
+      "rmse": 8443308.3464,
+      "r2": 0.624242,
+      "median_percentage_error": 24.4043
+    },
+    "Histogram Gradient Boosting": {
+      "mae": 1221711.9789,
+      "rmse": 7998406.1287,
+      "r2": 0.662798,
+      "median_percentage_error": 23.0978
+    }
+  },
+  "test_metrics": {
+    "mae": 1214744.1677,
+    "rmse": 7797566.004,
+    "r2": 0.583693,
+    "median_percentage_error": 23.6185
+  },
+  "python_packages": {
+    "scikit_learn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "3.0.6"
+  }
+}

@@ -13,26 +13,30 @@ from app.schemas.bidding_prediction import (
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-ML_ROOT = PROJECT_ROOT / "ml" / "cost_prediction"
-INFERENCE_PATH = ML_ROOT / "src" / "inference.py"
+INFERENCE_PATH = (
+    PROJECT_ROOT
+    / "ml"
+    / "cost_prediction"
+    / "bidding"
+    / "src"
+    / "inference.py"
+)
 
 
 @lru_cache(maxsize=1)
 def get_inference_module() -> ModuleType:
     if not INFERENCE_PATH.is_file():
         raise FileNotFoundError(
-            f"ARCHIFY inference module not found: {INFERENCE_PATH}"
+            f"Bidding inference module not found: {INFERENCE_PATH}"
         )
 
     spec = importlib.util.spec_from_file_location(
-        "archify_cost_prediction_inference",
+        "archify_bidding_v2_inference",
         INFERENCE_PATH,
     )
 
     if spec is None or spec.loader is None:
-        raise ImportError(
-            "Unable to load construction bidding inference module"
-        )
+        raise ImportError("Unable to load bidding inference module")
 
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -77,19 +81,28 @@ def predict_project_bid(
 def get_bidding_model_info() -> dict:
     try:
         inference = get_inference_module()
-
         _, metadata = inference.load_model()
 
         return {
             "model_name": metadata["model_name"],
             "model_version": metadata["model_version"],
-            "algorithm": metadata["algorithm"],
+            "algorithm": metadata.get(
+                "selected_algorithm", "Unknown"
+            ),
             "feature_columns": metadata["feature_columns"],
-            "currency": metadata["currency"],
-            "deployment_status": metadata["deployment_status"],
-            "dataset_scope": metadata["dataset_scope"],
+            "currency": metadata.get("currency", "Unverified"),
+            "deployment_status": metadata.get(
+                "deployment_status", "Experimental"
+            ),
+            "dataset_scope": metadata.get(
+                "dataset_scope", "Infrastructure contractor bids"
+            ),
             "test_metrics": metadata["test_metrics"],
-            "limitations": metadata["limitations"],
+            "limitations": [
+                "Currency is not independently verified",
+                "Not validated for Indian residential construction",
+                "Predictions may contain substantial estimation errors",
+            ],
         }
 
     except (FileNotFoundError, ImportError) as error:
@@ -104,5 +117,5 @@ def get_bidding_model_info() -> dict:
     except Exception as error:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to load construction bidding model information",
+            detail="Failed to load bidding model information",
         ) from error
