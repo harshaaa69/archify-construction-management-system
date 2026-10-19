@@ -2,6 +2,7 @@
 from fastapi import APIRouter
 
 from app.api import (
+    admin,
     attendance,
     auth,
     bidding_predictions,
@@ -47,3 +48,4 @@ router.include_router(bidding_predictions.router)
 router.include_router(delay_predictions.router)
 router.include_router(material_estimations.router)
 router.include_router(reports.router)
+router.include_router(admin.router)
