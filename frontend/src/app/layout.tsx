@@ -1,10 +1,15 @@
+
 import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ARCHIFY - Construction Management System",
+  title: {
+    default: "ARCHIFY | Build Beyond",
+    template: "%s | ARCHIFY",
+  },
   description:
-    "Construction project management, monitoring and intelligent prediction platform.",
+    "ARCHIFY brings construction projects, teams, plans, materials and progress together in one connected management platform.",
+  applicationName: "ARCHIFY - Construction Management System",
 };
 
 export default function RootLayout({
