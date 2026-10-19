@@ -2,14 +2,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "motion/react";
 
-import Sidebar, {
-  DashboardIcon,
-} from "@/components/dashboard/sidebar";
+import Sidebar from "@/components/dashboard/sidebar";
 import Topbar from "@/components/dashboard/topbar";
+import ClientDashboard from "@/components/dashboard/client-dashboard";
 import { getCurrentUser, getProjects } from "@/lib/api";
 import {
   clearSession,
@@ -19,16 +17,9 @@ import {
 } from "@/lib/auth-storage";
 import type { User } from "@/types/auth";
 import type { Project } from "@/types/project";
-import "./dashboard.css";
 
-const roleTitles: Record<User["role"], string> = {
-  admin: "Administration",
-  client: "Client workspace",
-  architect: "Design workspace",
-  civil_engineer: "Engineering workspace",
-  contractor: "Contractor workspace",
-  worker: "Worker workspace",
-};
+import "./dashboard.css";
+import "./client-dashboard.css";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -36,43 +27,27 @@ const currency = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
-function formatStatus(status: string) {
+function displayStatus(status: string) {
   return status.replace(/_/g, " ");
-}
-
-function getProgress(value: number) {
-  return Math.max(0, Math.min(100, Number(value) || 0));
-}
-
-function formatDate(date: string) {
-  const parsed = new Date(date);
-
-  if (Number.isNaN(parsed.getTime())) return "Date unavailable";
-
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(parsed);
 }
 
 export default function DashboardPage() {
   const router = useRouter();
-  const reducedMotion = useReducedMotion();
 
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
-  const [projectError, setProjectError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [projectError, setProjectError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
 
     async function initialize() {
-      const token = getAccessToken();
+      const accessToken = getAccessToken();
 
-      if (!token) {
+      if (!accessToken) {
         clearSession();
         router.replace("/login");
         return;
@@ -80,12 +55,14 @@ export default function DashboardPage() {
 
       const stored = getStoredUser();
 
-      if (stored && !cancelled) setUser(stored);
+      if (stored && !cancelled) {
+        setUser(stored);
+      }
 
       let currentUser: User;
 
       try {
-        currentUser = await getCurrentUser(token);
+        currentUser = await getCurrentUser(accessToken);
       } catch {
         if (!cancelled) {
           clearSession();
@@ -104,9 +81,10 @@ export default function DashboardPage() {
 
       updateStoredUser(currentUser);
       setUser(currentUser);
+      setToken(accessToken);
 
       try {
-        const data = await getProjects(token);
+        const data = await getProjects(accessToken);
 
         if (!cancelled) {
           setProjects(data);
@@ -132,16 +110,16 @@ export default function DashboardPage() {
     };
   }, [router]);
 
-  async function refreshProjects() {
-    const token = getAccessToken();
+  const refreshProjects = useCallback(async () => {
+    const accessToken = getAccessToken();
 
-    if (!token || refreshing) return;
+    if (!accessToken || refreshing) return;
 
     setRefreshing(true);
     setProjectError("");
 
     try {
-      const data = await getProjects(token);
+      const data = await getProjects(accessToken);
       setProjects(data);
     } catch (error) {
       setProjectError(
@@ -152,7 +130,7 @@ export default function DashboardPage() {
     } finally {
       setRefreshing(false);
     }
-  }
+  }, [refreshing]);
 
   const statistics = useMemo(() => {
     const total = projects.length;
@@ -169,7 +147,11 @@ export default function DashboardPage() {
       ? Math.round(
           projects.reduce(
             (sum, project) =>
-              sum + getProgress(project.progress_percentage),
+              sum +
+              Math.min(
+                100,
+                Math.max(0, Number(project.progress_percentage) || 0),
+              ),
             0,
           ) / total,
         )
@@ -183,19 +165,19 @@ export default function DashboardPage() {
     return { total, active, completed, progress, budget };
   }, [projects]);
 
-  const recentProjects = useMemo(
+  const recent = useMemo(
     () =>
       [...projects]
-        .sort((a, b) => {
-          const first = new Date(a.created_at).getTime() || 0;
-          const second = new Date(b.created_at).getTime() || 0;
-          return second - first;
-        })
+        .sort(
+          (a, b) =>
+            (Date.parse(b.updated_at) || 0) -
+            (Date.parse(a.updated_at) || 0),
+        )
         .slice(0, 5),
     [projects],
   );
 
-  if (loading || !user) {
+  if (loading || !user || !token) {
     return (
       <main className="db-loading">
         <div className="db-loading-mark">A</div>
@@ -215,332 +197,275 @@ export default function DashboardPage() {
         <Topbar user={user} />
 
         <main className="db-main">
-          <div className="db-content">
-            <motion.section
-              className="db-welcome"
-              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55 }}
-            >
-              <div>
-                <span className="db-eyebrow">
-                  WORKSPACE / {roleTitles[user.role].toUpperCase()}
-                </span>
-
-                <h1>
-                  Welcome back,
-                  <br />
-                  <span>{user.full_name.split(" ")[0]}.</span>
-                </h1>
-
-                <p>
-                  Your projects, progress and priorities in one
-                  beautifully connected place.
-                </p>
-              </div>
-
-              <div className="db-welcome-actions">
-                <button
-                  type="button"
-                  className="db-refresh-button"
-                  onClick={refreshProjects}
-                  disabled={refreshing}
-                >
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className={refreshing ? "db-spinning" : ""}
-                  >
-                    <path d="M20 7v5h-5M4 17v-5h5" />
-                    <path d="M5.5 9A7 7 0 0 1 18 7l2 5M4 12l2 5a7 7 0 0 0 12.5-2" />
-                  </svg>
-                  {refreshing ? "Refreshing" : "Refresh"}
-                </button>
-
-                <Link href="/dashboard/projects" className="db-primary-button">
-                  View projects
-                  <DashboardIcon name="arrow" size={17} />
-                </Link>
-              </div>
-            </motion.section>
-
-            {projectError && (
-              <div className="db-error" role="alert">
-                <span>
-                  Project data could not be loaded: {projectError}
-                </span>
-                <button
-                  type="button"
-                  onClick={refreshProjects}
-                  disabled={refreshing}
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-
-            <motion.section
-              className="db-stat-grid"
-              aria-label="Project statistics"
-              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.1 }}
-            >
-              <article className="db-stat-card">
-                <div className="db-stat-top">
-                  <span>Total projects</span>
-                  <span className="db-stat-icon">
-                    <DashboardIcon name="projects" />
+          {user.role === "client" ? (
+            <ClientDashboard
+              user={user}
+              projects={projects}
+              token={token}
+              onRefresh={refreshProjects}
+              refreshing={refreshing}
+              projectError={projectError}
+            />
+          ) : (
+            <div className="db-content">
+              <section className="db-welcome">
+                <div>
+                  <span className="db-eyebrow">
+                    ARCHIFY / {displayStatus(user.role).toUpperCase()}
                   </span>
-                </div>
-                <strong>{statistics.total}</strong>
-                <p>Projects visible to your account</p>
-                <div className="db-stat-bottom">PORTFOLIO OVERVIEW</div>
-              </article>
-
-              <article className="db-stat-card">
-                <div className="db-stat-top">
-                  <span>Active projects</span>
-                  <span className="db-stat-icon">
-                    <DashboardIcon name="milestones" />
-                  </span>
-                </div>
-                <strong>{statistics.active}</strong>
-                <p>Planning, ongoing or on hold</p>
-                <div className="db-stat-bottom">
-                  {statistics.completed} COMPLETED
-                </div>
-              </article>
-
-              <article className="db-stat-card">
-                <div className="db-stat-top">
-                  <span>Average progress</span>
-                  <span className="db-stat-icon">
-                    <DashboardIcon name="reports" />
-                  </span>
-                </div>
-                <strong>{statistics.progress}<small>%</small></strong>
-                <p>Across accessible projects</p>
-                <div
-                  className="db-stat-progress"
-                  role="progressbar"
-                  aria-label="Average project progress"
-                  aria-valuenow={statistics.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <motion.span
-                    initial={reducedMotion ? false : { width: 0 }}
-                    animate={{ width: `${statistics.progress}%` }}
-                    transition={{ duration: 0.85, delay: 0.4 }}
-                  />
-                </div>
-              </article>
-
-              <article className="db-stat-card db-stat-card-dark">
-                <div className="db-stat-top">
-                  <span>Combined budget</span>
-                  <span className="db-stat-icon">
-                    <DashboardIcon name="payments" />
-                  </span>
-                </div>
-                <strong className="db-budget-value">
-                  {currency.format(statistics.budget)}
-                </strong>
-                <p>Budget across accessible projects</p>
-                <div className="db-stat-bottom">FINANCIAL OVERVIEW</div>
-              </article>
-            </motion.section>
-
-            <div className="db-content-grid">
-              <motion.section
-                className="db-panel db-project-panel"
-                initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.6 }}
-              >
-                <div className="db-panel-heading">
-                  <div>
-                    <span className="db-panel-overline">
-                      PROJECT PORTFOLIO
+                  <h1>
+                    Welcome back,
+                    <br />
+                    <span>
+                      {user.full_name.trim().split(/\s+/)[0]}.
                     </span>
-                    <h2>Recent projects</h2>
-                    <p>Keep your next steps in sight.</p>
-                  </div>
-                  <Link href="/dashboard/projects" className="db-panel-link">
-                    View all
-                    <DashboardIcon name="arrow" size={16} />
+                  </h1>
+                  <p>
+                    Your projects, progress and priorities in one
+                    connected workspace.
+                  </p>
+                </div>
+
+                <div className="db-welcome-actions">
+                  <button
+                    type="button"
+                    onClick={refreshProjects}
+                    disabled={refreshing}
+                    className="db-refresh-button"
+                  >
+                    {refreshing ? "Refreshing..." : "Refresh"}
+                  </button>
+                  <Link
+                    href="/dashboard/projects"
+                    className="db-primary-button"
+                  >
+                    View projects →
                   </Link>
                 </div>
+              </section>
 
-                {recentProjects.length === 0 ? (
-                  <div className="db-empty-projects">
-                    <div className="db-empty-icon">
-                      <DashboardIcon name="projects" size={26} />
+              {projectError && (
+                <div className="db-error" role="alert">
+                  <span>
+                    Projects could not be loaded: {projectError}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={refreshProjects}
+                    disabled={refreshing}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              <section className="db-stat-grid">
+                <article className="db-stat-card">
+                  <div className="db-stat-top">
+                    <span>Total projects</span>
+                  </div>
+                  <strong>{statistics.total}</strong>
+                  <p>Projects visible to your account</p>
+                  <div className="db-stat-bottom">
+                    PORTFOLIO OVERVIEW
+                  </div>
+                </article>
+
+                <article className="db-stat-card">
+                  <div className="db-stat-top">
+                    <span>Active projects</span>
+                  </div>
+                  <strong>{statistics.active}</strong>
+                  <p>Planning, ongoing or on hold</p>
+                  <div className="db-stat-bottom">
+                    {statistics.completed} COMPLETED
+                  </div>
+                </article>
+
+                <article className="db-stat-card">
+                  <div className="db-stat-top">
+                    <span>Average progress</span>
+                  </div>
+                  <strong>
+                    {statistics.progress}<small>%</small>
+                  </strong>
+                  <p>Across your accessible projects</p>
+                  <div className="db-stat-progress">
+                    <span style={{ width: `${statistics.progress}%` }} />
+                  </div>
+                </article>
+
+                <article className="db-stat-card db-stat-card-dark">
+                  <div className="db-stat-top">
+                    <span>Combined budget</span>
+                  </div>
+                  <strong className="db-budget-value">
+                    {currency.format(statistics.budget)}
+                  </strong>
+                  <p>Across your accessible projects</p>
+                  <div className="db-stat-bottom">
+                    FINANCIAL OVERVIEW
+                  </div>
+                </article>
+              </section>
+
+              <div className="db-content-grid">
+                <section className="db-panel db-project-panel">
+                  <div className="db-panel-heading">
+                    <div>
+                      <span className="db-panel-overline">
+                        PROJECT PORTFOLIO
+                      </span>
+                      <h2>Recent projects</h2>
+                      <p>Your most recently updated projects.</p>
                     </div>
-                    <h3>No projects to display</h3>
-                    <p>
-                      Projects available to your account will appear here.
-                    </p>
-                    <Link href="/dashboard/projects">
-                      Open projects
-                      <DashboardIcon name="arrow" size={16} />
+                    <Link
+                      href="/dashboard/projects"
+                      className="db-panel-link"
+                    >
+                      View all →
                     </Link>
                   </div>
-                ) : (
-                  <div className="db-project-list">
-                    {recentProjects.map((project, index) => {
-                      const progress = getProgress(
-                        project.progress_percentage,
-                      );
 
-                      return (
-                        <motion.div
+                  {recent.length === 0 ? (
+                    <div className="db-empty-projects">
+                      <h3>No projects to display</h3>
+                      <p>
+                        Projects available to your account will appear here.
+                      </p>
+                      <Link href="/dashboard/projects">
+                        Open projects →
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="db-project-list">
+                      {recent.map((project, index) => (
+                        <Link
                           key={project.id}
-                          initial={
-                            reducedMotion
-                              ? false
-                              : { opacity: 0, x: -12 }
-                          }
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: index * 0.07 + 0.2 }}
+                          href={`/dashboard/projects/${project.id}`}
+                          className="db-project-row"
                         >
-                          <Link
-                            href={`/dashboard/projects/${project.id}`}
-                            className="db-project-row"
-                          >
-                            <span className="db-project-row-number">
-                              {String(index + 1).padStart(2, "0")}
+                          <span className="db-project-row-number">
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+
+                          <div className="db-project-row-info">
+                            <strong>{project.name}</strong>
+                            <span>
+                              {project.location || "Location not set"}
                             </span>
+                          </div>
 
-                            <div className="db-project-row-info">
-                              <strong>{project.name}</strong>
-                              <span>
-                                {project.location || "Location not set"}
-                                {" · "}
-                                {formatDate(project.created_at)}
-                              </span>
+                          <div className="db-project-row-progress">
+                            <div>
+                              <span>{displayStatus(project.status)}</span>
+                              <strong>
+                                {project.progress_percentage}%
+                              </strong>
                             </div>
-
-                            <div className="db-project-row-progress">
-                              <div>
-                                <span>{formatStatus(project.status)}</span>
-                                <strong>{progress}%</strong>
-                              </div>
-                              <div className="db-project-track">
-                                <span style={{ width: `${progress}%` }} />
-                              </div>
+                            <div className="db-project-track">
+                              <span
+                                style={{
+                                  width: `${Math.min(
+                                    100,
+                                    Math.max(
+                                      0,
+                                      Number(
+                                        project.progress_percentage,
+                                      ) || 0,
+                                    ),
+                                  )}%`,
+                                }}
+                              />
                             </div>
+                          </div>
 
-                            <span className="db-project-row-arrow">
-                              <DashboardIcon name="arrow" size={17} />
-                            </span>
-                          </Link>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                )}
-              </motion.section>
+                          <span className="db-project-row-arrow">→</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </section>
 
-              <motion.section
-                className="db-panel db-account-panel"
-                initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-              >
-                <div className="db-panel-heading">
-                  <div>
-                    <span className="db-panel-overline">
-                      PERSONAL WORKSPACE
-                    </span>
-                    <h2>Account overview</h2>
-                    <p>Your access and identity.</p>
+                <section className="db-panel db-account-panel">
+                  <div className="db-panel-heading">
+                    <div>
+                      <span className="db-panel-overline">
+                        PERSONAL WORKSPACE
+                      </span>
+                      <h2>Account overview</h2>
+                      <p>Your access and identity.</p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="db-account-identity">
-                  <div className="db-account-avatar">
-                    {user.full_name
-                      .trim()
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((part) => part.charAt(0))
-                      .join("")
-                      .toUpperCase()}
+                  <div className="db-account-identity">
+                    <div className="db-account-avatar">
+                      {user.full_name
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part.charAt(0))
+                        .join("")
+                        .toUpperCase()}
+                    </div>
+                    <div>
+                      <strong>{user.full_name}</strong>
+                      <span>{displayStatus(user.role)}</span>
+                    </div>
                   </div>
-                  <div>
-                    <strong>{user.full_name}</strong>
-                    <span>{roleTitles[user.role]}</span>
-                  </div>
-                </div>
 
-                <div className="db-account-details">
-                  <div>
-                    <span>EMAIL ADDRESS</span>
-                    <strong>{user.email}</strong>
+                  <div className="db-account-details">
+                    <div>
+                      <span>EMAIL ADDRESS</span>
+                      <strong>{user.email}</strong>
+                    </div>
+                    <div>
+                      <span>ACCOUNT ROLE</span>
+                      <strong>{displayStatus(user.role)}</strong>
+                    </div>
+                    <div>
+                      <span>ACCOUNT STATUS</span>
+                      <strong className="db-account-status">
+                        <span className="db-system-dot" />
+                        {user.is_active ? "Active" : "Inactive"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>VERIFICATION</span>
+                      <strong>
+                        {user.is_verified
+                          ? "Verified"
+                          : "Pending verification"}
+                      </strong>
+                    </div>
                   </div>
-                  <div>
-                    <span>ACCOUNT ROLE</span>
-                    <strong>{user.role.replace(/_/g, " ")}</strong>
-                  </div>
-                  <div>
-                    <span>ACCOUNT STATUS</span>
-                    <strong className="db-account-status">
-                      <span className="db-system-dot" />
-                      {user.is_active ? "Active" : "Inactive"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>VERIFICATION</span>
-                    <strong>
-                      {user.is_verified ? "Verified" : "Pending verification"}
-                    </strong>
-                  </div>
-                </div>
-              </motion.section>
-            </div>
-
-            <motion.section
-              className="db-bottom-banner"
-              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.55 }}
-            >
-              <div className="db-banner-pattern" aria-hidden="true" />
-              <div>
-                <span>ARCHIFY / CONNECTED CONSTRUCTION</span>
-                <h2>
-                  Better visibility.
-                  <br />
-                  <em>Better building.</em>
-                </h2>
-                <p>
-                  From the first plan to the final update, stay connected
-                  to what matters.
-                </p>
+                </section>
               </div>
-              <Link href="/dashboard/projects">
-                Explore your projects
-                <DashboardIcon name="arrow" size={17} />
-              </Link>
-            </motion.section>
 
-            <footer className="db-page-footer">
-              <span>ARCHIFY · CONSTRUCTION MANAGEMENT</span>
-              <span>DESIGNED FOR CLARITY</span>
-            </footer>
-          </div>
+              <section className="db-bottom-banner">
+                <div className="db-banner-pattern" aria-hidden="true" />
+                <div>
+                  <span>ARCHIFY / CONNECTED CONSTRUCTION</span>
+                  <h2>
+                    Better visibility.
+                    <br />
+                    <em>Better building.</em>
+                  </h2>
+                  <p>
+                    Keep your work and progress connected.
+                  </p>
+                </div>
+                <Link href="/dashboard/projects">
+                  Explore your projects →
+                </Link>
+              </section>
+
+              <footer className="db-page-footer">
+                <span>ARCHIFY · CONSTRUCTION MANAGEMENT</span>
+                <span>DESIGNED FOR CLARITY</span>
+              </footer>
+            </div>
+          )}
         </main>
       </div>
     </div>
