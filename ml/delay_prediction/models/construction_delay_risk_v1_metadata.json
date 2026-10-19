@@ -1,0 +1,151 @@
+{
+    "model_name": "ARCHIFY Experimental Construction Delay Risk Predictor",
+    "model_version": "1.0",
+    "algorithm": "Random Forest",
+    "dataset_type": "Synthetic construction project data",
+    "dataset_records": 1000,
+    "training_records": 800,
+    "testing_records": 200,
+    "feature_columns": [
+        "Planned_Duration_Months",
+        "Project_Progress_Percent",
+        "Budget_Million_DZD",
+        "Cost_Used_Percent",
+        "Number_of_Workers",
+        "Safety_Incidents",
+        "Project_Type",
+        "Region",
+        "Material_Availability",
+        "Equipment_Availability",
+        "Weather_Risk",
+        "Supplier_Delay",
+        "Project_Complexity"
+    ],
+    "numerical_features": [
+        "Planned_Duration_Months",
+        "Project_Progress_Percent",
+        "Budget_Million_DZD",
+        "Cost_Used_Percent",
+        "Number_of_Workers",
+        "Safety_Incidents"
+    ],
+    "categorical_features": [
+        "Project_Type",
+        "Region",
+        "Material_Availability",
+        "Equipment_Availability",
+        "Weather_Risk",
+        "Supplier_Delay",
+        "Project_Complexity"
+    ],
+    "supported_categories": {
+        "Project_Type": [
+            "Bridge",
+            "Building",
+            "Housing",
+            "Industrial Site",
+            "Pipeline",
+            "Road"
+        ],
+        "Region": [
+            "Alger",
+            "Annaba",
+            "Batna",
+            "Bejaia",
+            "Blida",
+            "Constantine",
+            "Djelfa",
+            "Mostaganem",
+            "Oran",
+            "Ouargla",
+            "Setif",
+            "Tlemcen"
+        ],
+        "Material_Availability": [
+            "High",
+            "Low",
+            "Medium"
+        ],
+        "Equipment_Availability": [
+            "High",
+            "Low",
+            "Medium"
+        ],
+        "Weather_Risk": [
+            "High",
+            "Low",
+            "Medium"
+        ],
+        "Supplier_Delay": [
+            "No",
+            "Yes"
+        ],
+        "Project_Complexity": [
+            "High",
+            "Low",
+            "Medium"
+        ]
+    },
+    "target_column": "Delay_Risk",
+    "target_mapping": {
+        "No": 0,
+        "Yes": 1
+    },
+    "classification_threshold": 0.5,
+    "evaluation_method": "Stratified 80/20 split, random_state=42",
+    "selection_metric": "Test F1 score, then ROC-AUC",
+    "test_metrics": {
+        "accuracy": 0.735,
+        "precision": 0.6555555555555556,
+        "recall": 0.7283950617283951,
+        "f1_score": 0.6900584795321637,
+        "roc_auc": 0.7953107168793444,
+        "confusion_matrix": [
+            [
+                88,
+                31
+            ],
+            [
+                22,
+                59
+            ]
+        ],
+        "classification_report": {
+            "No Delay Risk": {
+                "precision": 0.8,
+                "recall": 0.7394957983193278,
+                "f1-score": 0.7685589519650655,
+                "support": 119.0
+            },
+            "Delay Risk": {
+                "precision": 0.6555555555555556,
+                "recall": 0.7283950617283951,
+                "f1-score": 0.6900584795321637,
+                "support": 81.0
+            },
+            "accuracy": 0.735,
+            "macro avg": {
+                "precision": 0.7277777777777779,
+                "recall": 0.7339454300238615,
+                "f1-score": 0.7293087157486147,
+                "support": 200.0
+            },
+            "weighted avg": {
+                "precision": 0.7415,
+                "recall": 0.735,
+                "f1-score": 0.7367662606297404,
+                "support": 200.0
+            }
+        }
+    },
+    "deployment_status": "Experimental only",
+    "limitations": [
+        "Trained on synthetic rather than real construction outcomes",
+        "Performance may not generalize to real construction projects",
+        "Dataset originates from a different geographic and economic context",
+        "Budget feature is denominated in millions of Algerian dinars",
+        "Requires reliable during-construction input measurements",
+        "Model selection and evaluation reuse the same held-out test split"
+    ],
+    "trained_at": "2026-10-19T04:45:48.792121+00:00"
+}

@@ -7,6 +7,7 @@ from app.api import (
     bidding_predictions,
     building_plans,
     consultations,
+    delay_predictions,
     material_usage,
     materials,
     messages,
@@ -41,3 +42,4 @@ router.include_router(notifications.router)
 router.include_router(reviews.router)
 router.include_router(portfolios.router)
 router.include_router(bidding_predictions.router)
+router.include_router(delay_predictions.router)
