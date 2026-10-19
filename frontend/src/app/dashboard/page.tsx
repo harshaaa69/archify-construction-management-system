@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import Sidebar from "@/components/dashboard/sidebar";
 import Topbar from "@/components/dashboard/topbar";
 import ClientDashboard from "@/components/dashboard/client-dashboard";
+import ArchitectDashboard from "@/components/dashboard/architect-dashboard";
 import { getCurrentUser, getProjects } from "@/lib/api";
 import {
   clearSession,
@@ -20,6 +21,7 @@ import type { Project } from "@/types/project";
 
 import "./dashboard.css";
 import "./client-dashboard.css";
+import "./architect-dashboard.css";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -136,7 +138,9 @@ export default function DashboardPage() {
     const total = projects.length;
 
     const active = projects.filter((project) =>
-      ["planning", "in_progress", "on_hold"].includes(project.status),
+      ["planning", "in_progress", "on_hold"].includes(
+        project.status,
+      ),
     ).length;
 
     const completed = projects.filter(
@@ -150,7 +154,10 @@ export default function DashboardPage() {
               sum +
               Math.min(
                 100,
-                Math.max(0, Number(project.progress_percentage) || 0),
+                Math.max(
+                  0,
+                  Number(project.progress_percentage) || 0,
+                ),
               ),
             0,
           ) / total,
@@ -158,7 +165,8 @@ export default function DashboardPage() {
       : 0;
 
     const budget = projects.reduce(
-      (sum, project) => sum + (Number(project.budget) || 0),
+      (sum, project) =>
+        sum + (Number(project.budget) || 0),
       0,
     );
 
@@ -206,6 +214,15 @@ export default function DashboardPage() {
               refreshing={refreshing}
               projectError={projectError}
             />
+          ) : user.role === "architect" ? (
+            <ArchitectDashboard
+              user={user}
+              projects={projects}
+              token={token}
+              onRefresh={refreshProjects}
+              refreshing={refreshing}
+              projectError={projectError}
+            />
           ) : (
             <div className="db-content">
               <section className="db-welcome">
@@ -213,6 +230,7 @@ export default function DashboardPage() {
                   <span className="db-eyebrow">
                     ARCHIFY / {displayStatus(user.role).toUpperCase()}
                   </span>
+
                   <h1>
                     Welcome back,
                     <br />
@@ -220,6 +238,7 @@ export default function DashboardPage() {
                       {user.full_name.trim().split(/\s+/)[0]}.
                     </span>
                   </h1>
+
                   <p>
                     Your projects, progress and priorities in one
                     connected workspace.
@@ -235,6 +254,7 @@ export default function DashboardPage() {
                   >
                     {refreshing ? "Refreshing..." : "Refresh"}
                   </button>
+
                   <Link
                     href="/dashboard/projects"
                     className="db-primary-button"
@@ -249,6 +269,7 @@ export default function DashboardPage() {
                   <span>
                     Projects could not be loaded: {projectError}
                   </span>
+
                   <button
                     type="button"
                     onClick={refreshProjects}
@@ -264,8 +285,10 @@ export default function DashboardPage() {
                   <div className="db-stat-top">
                     <span>Total projects</span>
                   </div>
+
                   <strong>{statistics.total}</strong>
                   <p>Projects visible to your account</p>
+
                   <div className="db-stat-bottom">
                     PORTFOLIO OVERVIEW
                   </div>
@@ -275,8 +298,10 @@ export default function DashboardPage() {
                   <div className="db-stat-top">
                     <span>Active projects</span>
                   </div>
+
                   <strong>{statistics.active}</strong>
                   <p>Planning, ongoing or on hold</p>
+
                   <div className="db-stat-bottom">
                     {statistics.completed} COMPLETED
                   </div>
@@ -286,12 +311,20 @@ export default function DashboardPage() {
                   <div className="db-stat-top">
                     <span>Average progress</span>
                   </div>
+
                   <strong>
-                    {statistics.progress}<small>%</small>
+                    {statistics.progress}
+                    <small>%</small>
                   </strong>
+
                   <p>Across your accessible projects</p>
+
                   <div className="db-stat-progress">
-                    <span style={{ width: `${statistics.progress}%` }} />
+                    <span
+                      style={{
+                        width: `${statistics.progress}%`,
+                      }}
+                    />
                   </div>
                 </article>
 
@@ -299,10 +332,13 @@ export default function DashboardPage() {
                   <div className="db-stat-top">
                     <span>Combined budget</span>
                   </div>
+
                   <strong className="db-budget-value">
                     {currency.format(statistics.budget)}
                   </strong>
+
                   <p>Across your accessible projects</p>
+
                   <div className="db-stat-bottom">
                     FINANCIAL OVERVIEW
                   </div>
@@ -316,9 +352,11 @@ export default function DashboardPage() {
                       <span className="db-panel-overline">
                         PROJECT PORTFOLIO
                       </span>
+
                       <h2>Recent projects</h2>
                       <p>Your most recently updated projects.</p>
                     </div>
+
                     <Link
                       href="/dashboard/projects"
                       className="db-panel-link"
@@ -330,9 +368,12 @@ export default function DashboardPage() {
                   {recent.length === 0 ? (
                     <div className="db-empty-projects">
                       <h3>No projects to display</h3>
+
                       <p>
-                        Projects available to your account will appear here.
+                        Projects available to your account will
+                        appear here.
                       </p>
+
                       <Link href="/dashboard/projects">
                         Open projects →
                       </Link>
@@ -351,18 +392,24 @@ export default function DashboardPage() {
 
                           <div className="db-project-row-info">
                             <strong>{project.name}</strong>
+
                             <span>
-                              {project.location || "Location not set"}
+                              {project.location ||
+                                "Location not set"}
                             </span>
                           </div>
 
                           <div className="db-project-row-progress">
                             <div>
-                              <span>{displayStatus(project.status)}</span>
+                              <span>
+                                {displayStatus(project.status)}
+                              </span>
+
                               <strong>
                                 {project.progress_percentage}%
                               </strong>
                             </div>
+
                             <div className="db-project-track">
                               <span
                                 style={{
@@ -380,7 +427,9 @@ export default function DashboardPage() {
                             </div>
                           </div>
 
-                          <span className="db-project-row-arrow">→</span>
+                          <span className="db-project-row-arrow">
+                            →
+                          </span>
                         </Link>
                       ))}
                     </div>
@@ -393,6 +442,7 @@ export default function DashboardPage() {
                       <span className="db-panel-overline">
                         PERSONAL WORKSPACE
                       </span>
+
                       <h2>Account overview</h2>
                       <p>Your access and identity.</p>
                     </div>
@@ -408,6 +458,7 @@ export default function DashboardPage() {
                         .join("")
                         .toUpperCase()}
                     </div>
+
                     <div>
                       <strong>{user.full_name}</strong>
                       <span>{displayStatus(user.role)}</span>
@@ -419,19 +470,28 @@ export default function DashboardPage() {
                       <span>EMAIL ADDRESS</span>
                       <strong>{user.email}</strong>
                     </div>
+
                     <div>
                       <span>ACCOUNT ROLE</span>
-                      <strong>{displayStatus(user.role)}</strong>
-                    </div>
-                    <div>
-                      <span>ACCOUNT STATUS</span>
-                      <strong className="db-account-status">
-                        <span className="db-system-dot" />
-                        {user.is_active ? "Active" : "Inactive"}
+                      <strong>
+                        {displayStatus(user.role)}
                       </strong>
                     </div>
+
+                    <div>
+                      <span>ACCOUNT STATUS</span>
+
+                      <strong className="db-account-status">
+                        <span className="db-system-dot" />
+                        {user.is_active
+                          ? "Active"
+                          : "Inactive"}
+                      </strong>
+                    </div>
+
                     <div>
                       <span>VERIFICATION</span>
+
                       <strong>
                         {user.is_verified
                           ? "Verified"
@@ -443,25 +503,36 @@ export default function DashboardPage() {
               </div>
 
               <section className="db-bottom-banner">
-                <div className="db-banner-pattern" aria-hidden="true" />
+                <div
+                  className="db-banner-pattern"
+                  aria-hidden="true"
+                />
+
                 <div>
-                  <span>ARCHIFY / CONNECTED CONSTRUCTION</span>
+                  <span>
+                    ARCHIFY / CONNECTED CONSTRUCTION
+                  </span>
+
                   <h2>
                     Better visibility.
                     <br />
                     <em>Better building.</em>
                   </h2>
+
                   <p>
                     Keep your work and progress connected.
                   </p>
                 </div>
+
                 <Link href="/dashboard/projects">
                   Explore your projects →
                 </Link>
               </section>
 
               <footer className="db-page-footer">
-                <span>ARCHIFY · CONSTRUCTION MANAGEMENT</span>
+                <span>
+                  ARCHIFY · CONSTRUCTION MANAGEMENT
+                </span>
                 <span>DESIGNED FOR CLARITY</span>
               </footer>
             </div>
