@@ -16,6 +16,7 @@ from app.api import (
     notifications,
     portfolios,
     projects,
+    reports,
     reviews,
     site_updates,
     users,
@@ -45,3 +46,4 @@ router.include_router(portfolios.router)
 router.include_router(bidding_predictions.router)
 router.include_router(delay_predictions.router)
 router.include_router(material_estimations.router)
+router.include_router(reports.router)
