@@ -1,21 +1,27 @@
-
-.a5-home{--ink:#242923;--paper:#f5f4f0;--sub:#69736b;background:var(--paper);color:var(--ink);overflow:clip}
+.a5-home{--ink:#242923;--paper:#f5f4f0;--sub:#69736b;background:var(--paper);color:var(--ink);overflow:clip;scroll-behavior:smooth}
 .a5-home a{text-decoration:none}
+.a5-home section[id]{scroll-margin-top:94px}
 .a5-container{width:min(1320px,calc(100% - 112px));margin-inline:auto}
 .a5-page-progress{position:fixed;z-index:100;left:0;right:0;top:0;height:3px;background:#b7d0af;transform-origin:left}
 .a5-overline,.a5-section-meta,.a5-hero-bottom,.a5-journey-note,.a5-journey-foot,.a5-phase-line,.a5-workspace-details>div>span{font-size:11px;letter-spacing:.15em;font-weight:650;line-height:1.6}
 .a5-home em{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-style:italic;letter-spacing:-.035em}
-.a5-header{position:absolute;top:0;left:0;right:0;z-index:20;color:#fff}
+
+.a5-header{position:fixed;top:0;left:0;right:0;z-index:20;color:#fff;transition:background .3s ease,box-shadow .3s ease;will-change:background}
+.a5-header-solid{background:rgba(19,32,23,.96);box-shadow:0 10px 35px #0002;backdrop-filter:blur(20px)}
 .a5-header-inner{height:92px;width:min(1440px,calc(100% - 112px));margin:auto;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff4d}
+.a5-header-solid .a5-header-inner{border-bottom-color:#ffffff1f}
 .a5-brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;letter-spacing:.025em}
 .a5-mark{font-weight:600;font-size:21px;border:1px solid currentColor;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;letter-spacing:-.07em}
 .a5-mark span{display:inline}
 .a5-nav,.a5-head-actions{display:flex;align-items:center;gap:34px}
-.a5-nav a,.a5-head-actions>a:first-child{font-size:13px;color:#ffffffd4;transition:color .25s}
+.a5-nav{gap:clamp(15px,2vw,31px)}
+.a5-nav a,.a5-head-actions>a:first-child{font-size:13px;color:#ffffffd4;transition:color .25s;white-space:nowrap}
 .a5-nav a:hover,.a5-head-actions>a:first-child:hover{color:#fff}
 .a5-head-cta{display:flex;align-items:center;gap:24px;border:1px solid #ffffff8c;border-radius:100px;padding:13px 18px;font-size:13px;transition:background .3s,color .3s}
 .a5-head-cta:hover{background:#fff;color:#17231b}
 .a5-menu-button,.a5-mobile-menu{display:none}
+.a5-header a:focus-visible,.a5-header button:focus-visible,.a5-footer a:focus-visible{outline:2px solid #b6d7b9;outline-offset:5px;border-radius:3px}
+
 .a5-hero{position:relative;isolation:isolate;min-height:750px;height:100svh;max-height:1020px;display:flex;align-items:center;background:#17221a;color:#fff}
 .a5-hero-photo,.a5-hero-shade{position:absolute;inset:0}
 .a5-hero-photo{z-index:-2;background-size:cover;background-position:60% 45%;will-change:transform}
@@ -28,6 +34,7 @@
 .a5-clip>span{display:block}
 .a5-hero-sub{display:flex;align-items:center;gap:70px;margin-top:48px;max-width:930px}
 .a5-hero-sub p{max-width:420px;font-size:18px;line-height:1.75;color:#e4e9e2;flex:1}
+
 .a5-button{display:inline-flex;align-items:center;justify-content:space-between;gap:28px;border-radius:100px;padding:8px 8px 8px 26px;white-space:nowrap;font-size:13px;font-weight:650;transition:transform .3s,background .3s}
 .a5-button:hover{transform:translateY(-4px)}
 .a5-button>span{display:grid;place-items:center;width:43px;height:43px;border-radius:50%;transition:transform .3s}
@@ -38,6 +45,7 @@
 .a5-hero-bottom{position:absolute;left:56px;right:56px;bottom:33px;display:flex;align-items:center;justify-content:space-between;color:#ffffffb3;font-size:10px}
 .a5-hero-bottom a{display:flex;align-items:center;gap:16px}
 .a5-hero-bottom svg{height:15px}
+
 .a5-approach{padding:180px 0 190px}
 .a5-section-meta{display:flex;justify-content:space-between;gap:30px;color:#738177}
 .a5-approach-layout{padding-top:130px;display:grid;grid-template-columns:1.6fr .55fr;gap:80px;align-items:end}
@@ -49,6 +57,7 @@
 .a5-inline-link{margin-top:29px;display:inline-flex;align-items:center;gap:17px;font-size:13px;font-weight:650;border-bottom:1px solid currentColor;padding-bottom:10px}
 .a5-inline-link svg{transition:transform .3s}
 .a5-inline-link:hover svg{transform:translateX(5px)}
+
 .a5-journey{height:330vh;background:#17251c;color:#fff}
 .a5-journey-sticky{position:sticky;top:0;height:100svh;min-height:650px;display:flex;flex-direction:column;overflow:hidden;padding:63px 0 37px}
 .a5-journey-heading{display:flex;align-items:end;justify-content:space-between;gap:30px}
@@ -71,6 +80,20 @@
 .a5-journey-foot{display:flex;align-items:center;gap:25px;margin-top:26px;color:#adc0b1;font-size:10px}
 .a5-journey-foot>div{height:2px;background:#ffffff40;flex:1}
 .a5-journey-foot>div>span{display:block;height:100%;background:#c9e1cc}
+
+.a5-capabilities{padding:145px 0 155px;background:#eeefe9;color:#263329}
+.a5-capabilities-heading{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.68fr);align-items:end;gap:70px;margin:96px 0 58px}
+.a5-capabilities-heading h2{font-size:clamp(46px,5.3vw,83px);line-height:1.15;letter-spacing:-.055em;font-weight:500;margin:0}
+.a5-capabilities-heading h2 em{color:#789780}
+.a5-capabilities-heading p{max-width:410px;color:#6e7d70;font-size:16px;line-height:1.8;margin:0 0 8px}
+.a5-capabilities-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.a5-capability{display:flex;flex-direction:column;min-height:280px;padding:30px 27px 29px;border-radius:13px;border:1px solid #dfe6dc;background:#f9faf6;transition:transform .25s,box-shadow .25s}
+.a5-capability:hover{transform:translateY(-5px);box-shadow:0 15px 40px #273d2a10}
+.a5-capability>span{color:#8a9c8e;font-size:10px;font-weight:700;letter-spacing:.13em}
+.a5-capability h3{font-size:clamp(21px,2vw,28px);font-weight:550;letter-spacing:-.045em;line-height:1.3;margin:48px 0 14px}
+.a5-capability p{font-size:13px;color:#738477;line-height:1.75;margin:auto 0 0}
+.a5-capabilities-note{font-size:12px;color:#849386;line-height:1.7;margin:24px 0 0}
+
 .a5-workspace{padding:165px 0 165px;background:#111d17;color:#fff}
 .a5-workspace-heading{text-align:center}
 .a5-workspace-heading>.a5-overline{color:#b5cbb5}
@@ -129,6 +152,7 @@
 .a5-workspace-details>div>span{color:#a0bda7}
 .a5-workspace-details h3{font-size:27px;font-weight:500;letter-spacing:-.035em;margin:30px 0 14px}
 .a5-workspace-details p{color:#b3c7b7;line-height:1.75;font-size:15px;max-width:300px}
+
 .a5-finish{padding:175px 0 190px;background:var(--paper)}
 .a5-finish h2{font-size:clamp(70px,9vw,138px);font-weight:500;letter-spacing:-.06em;line-height:1.17;margin:112px 0 35px}
 .a5-finish h2 em{color:#819b86}
@@ -137,10 +161,29 @@
 .a5-button-dark{background:#253a2a;color:white}
 .a5-button-dark>span{background:#e1ebde;color:#27432e}
 .a5-button-dark:hover{background:#3e5a44}
-.a5-footer{background:#131e16;color:#fff;padding:80px 0 35px}
-.a5-footer-upper{display:flex;align-items:center;justify-content:space-between;padding-bottom:100px}
-.a5-footer-upper nav{display:flex;gap:30px;font-size:13px;color:#b5c9b8}
-.a5-footer-lower{display:flex;justify-content:space-between;gap:20px;padding-top:28px;border-top:1px solid #ffffff2b;font-size:10px;letter-spacing:.11em;color:#99b09e}
+
+.a5-footer{background:#131e16;color:#fff;padding:93px 0 33px}
+.a5-footer-grid{display:grid;grid-template-columns:minmax(230px,1.45fr) minmax(115px,.6fr) minmax(115px,.6fr) minmax(220px,1fr);gap:clamp(24px,3.5vw,72px);padding-bottom:103px}
+.a5-footer-about p{max-width:290px;margin:27px 0 35px;font-size:14px;color:#a8bcac;line-height:1.8}
+.a5-footer-about>span,.a5-footer-statement>span{font-size:10px;letter-spacing:.14em;font-weight:650;color:#819f8a}
+.a5-footer-links{display:flex;flex-direction:column;align-items:flex-start;gap:19px}
+.a5-footer-links h2{margin:4px 0 13px;font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#f0f5ee;font-weight:650}
+.a5-footer-links a{font-size:13px;color:#a8bcac;transition:color .2s}
+.a5-footer-links a:hover,.a5-footer-lower a:hover{color:#fff}
+.a5-footer-statement p{font-size:clamp(24px,2.45vw,34px);line-height:1.26;letter-spacing:-.04em;font-weight:500;margin:27px 0 0}
+.a5-footer-statement em{color:#acc9af}
+.a5-footer-lower{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-top:28px;border-top:1px solid #ffffff2b;font-size:10px;letter-spacing:.11em;color:#99b09e}
+
+@media(max-width:1150px){
+  .a5-nav{gap:15px}
+  .a5-nav a,.a5-head-actions>a:first-child{font-size:12px}
+  .a5-head-actions{gap:17px}
+  .a5-header-inner{width:calc(100% - 72px)}
+  .a5-capabilities-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .a5-capabilities-heading{grid-template-columns:1fr;gap:23px;margin-top:70px}
+  .a5-footer-grid{grid-template-columns:1.3fr 1fr 1fr;gap:40px}
+  .a5-footer-statement{grid-column:1/-1}
+}
 
 @media(max-width:1050px){
   .a5-container{width:calc(100% - 72px)}
@@ -157,6 +200,8 @@
 @media(max-width:760px){
   .a5-container{width:calc(100% - 40px)}
   .a5-header-inner{width:calc(100% - 40px);height:74px}
+  .a5-header{background:rgba(19,32,23,.5)}
+  .a5-header-solid{background:rgba(19,32,23,.97)}
   .a5-nav,.a5-head-actions{display:none}
   .a5-menu-button{display:flex;flex-direction:column;justify-content:center;gap:7px;align-items:center;width:40px;height:40px;background:transparent;border:0;cursor:pointer}
   .a5-menu-button>span{background:#fff;width:23px;height:1px}
@@ -190,6 +235,12 @@
   .a5-journey-copy p{font-size:15px}
   .a5-phase-line{margin-top:26px}
   .a5-journey-foot{display:none}
+  .a5-capabilities{padding:95px 0 105px}
+  .a5-capabilities-heading{margin:65px 0 38px}
+  .a5-capabilities-heading h2{font-size:clamp(39px,8.5vw,59px)}
+  .a5-capabilities-heading p{font-size:15px}
+  .a5-capability{min-height:230px;padding:23px 19px}
+  .a5-capability h3{margin-top:28px;font-size:23px}
   .a5-workspace{padding:110px 0}
   .a5-workspace-heading h2{font-size:clamp(42px,8.7vw,68px);line-height:1.25}
   .a5-workspace-heading>p{font-size:15px}
@@ -223,10 +274,17 @@
   .a5-finish h2{font-size:clamp(56px,11vw,85px);margin:75px 0 28px;line-height:1.23}
   .a5-finish-row{flex-direction:column;align-items:start;gap:22px}
   .a5-finish-row p{font-size:16px}
-  .a5-footer{padding-top:62px}
-  .a5-footer-upper{align-items:start;flex-direction:column;gap:45px;padding-bottom:70px}
-  .a5-footer-upper nav{flex-wrap:wrap;gap:18px}
+  .a5-footer{padding-top:72px}
+  .a5-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:42px 24px;padding-bottom:65px}
+  .a5-footer-about,.a5-footer-statement{grid-column:1/-1}
   .a5-footer-lower{flex-wrap:wrap;font-size:9px}
+}
+
+@media(max-width:480px){
+  .a5-capabilities-grid{grid-template-columns:1fr}
+  .a5-capability{min-height:205px}
+  .a5-footer-grid{grid-template-columns:1fr 1fr}
+  .a5-finish h2{overflow-wrap:break-word}
 }
 
 @media(prefers-reduced-motion:reduce){
