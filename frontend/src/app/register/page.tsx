@@ -1,36 +1,25 @@
+
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { motion } from "motion/react";
 
+import { AuthShell } from "@/components/auth/auth-shell";
 import { registerUser } from "@/lib/api";
-import { UserRole } from "@/types/auth";
+import type { UserRole } from "@/types/auth";
+import "../auth.css";
 
-const roles: {
-  value: Exclude<UserRole, "admin">;
-  label: string;
-}[] = [
-  {
-    value: "client",
-    label: "Client",
-  },
-  {
-    value: "architect",
-    label: "Architect",
-  },
-  {
-    value: "civil_engineer",
-    label: "Civil Engineer",
-  },
-  {
-    value: "contractor",
-    label: "Contractor",
-  },
-  {
-    value: "worker",
-    label: "Worker",
-  },
+type RegistrationRole = Exclude<UserRole, "admin">;
+
+const roles: { value: RegistrationRole; label: string }[] = [
+  { value: "client", label: "Client" },
+  { value: "architect", label: "Architect" },
+  { value: "civil_engineer", label: "Civil Engineer" },
+  { value: "contractor", label: "Contractor" },
+  { value: "worker", label: "Worker" },
 ];
 
 export default function RegisterPage() {
@@ -39,185 +28,219 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [role, setRole] = useState<RegistrationRole>("client");
   const [password, setPassword] = useState("");
-  const [role, setRole] =
-    useState<Exclude<UserRole, "admin">>("client");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (loading) return;
+
     setError("");
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (new TextEncoder().encode(password).length > 72) {
+      setError("Password must not exceed 72 bytes.");
+      return;
+    }
+
     setLoading(true);
 
     try {
       await registerUser({
-        full_name: fullName,
-        email,
-        phone: phone || null,
+        full_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim() || null,
         password,
         role,
       });
 
       router.push("/login");
-    } catch (error) {
+    } catch (caught) {
       setError(
-        error instanceof Error ? error.message : "Unable to create account",
+        caught instanceof Error
+          ? caught.message
+          : "Unable to create your account",
       );
-    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f5f7] px-6 py-16">
-      <div className="w-full max-w-lg">
-        <Link
-          href="/"
-          className="mb-10 block text-center text-xl font-semibold tracking-tight"
-        >
-          ARCHIFY
-        </Link>
-
-        <div className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:p-10">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Create your account
-          </h1>
-
-          <p className="mt-2 text-[#6e6e73]">
-            Get started with your construction workspace.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div>
-              <label
-                htmlFor="fullName"
-                className="mb-2 block text-sm font-medium"
-              >
-                Full name
-              </label>
-
-              <input
-                id="fullName"
-                type="text"
-                required
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                className="h-12 w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-4 outline-none transition focus:border-[#0071e3] focus:bg-white"
-                placeholder="Enter your full name"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-medium"
-              >
-                Email address
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="h-12 w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-4 outline-none transition focus:border-[#0071e3] focus:bg-white"
-                placeholder="name@example.com"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="phone"
-                className="mb-2 block text-sm font-medium"
-              >
-                Phone number
-              </label>
-
-              <input
-                id="phone"
-                type="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                className="h-12 w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-4 outline-none transition focus:border-[#0071e3] focus:bg-white"
-                placeholder="Enter your phone number"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="role"
-                className="mb-2 block text-sm font-medium"
-              >
-                Role
-              </label>
-
-              <select
-                id="role"
-                value={role}
-                onChange={(event) =>
-                  setRole(
-                    event.target.value as Exclude<UserRole, "admin">,
-                  )
-                }
-                className="h-12 w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-4 outline-none transition focus:border-[#0071e3] focus:bg-white"
-              >
-                {roles.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium"
-              >
-                Password
-              </label>
-
-              <input
-                id="password"
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="h-12 w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-4 outline-none transition focus:border-[#0071e3] focus:bg-white"
-                placeholder="Minimum 8 characters"
-              />
-            </div>
-
-            {error && (
-              <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="h-12 w-full rounded-xl bg-[#1d1d1f] font-medium text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Creating account..." : "Create account"}
-            </button>
-          </form>
-
-          <p className="mt-8 text-center text-sm text-[#6e6e73]">
-            Already have an account?{" "}
-            <Link
-              href="/login"
-              className="font-medium text-[#0071e3] hover:underline"
-            >
-              Sign in
-            </Link>
-          </p>
-        </div>
+    <AuthShell mode="register">
+      <div className="auth-form-heading auth-register-heading">
+        <span className="auth-form-eyebrow">BEGIN WITH ARCHIFY</span>
+        <h1>
+          A better way
+          <br />
+          to build<span>.</span>
+        </h1>
+        <p>
+          Create your account and connect to your construction workspace.
+        </p>
       </div>
-    </main>
+
+      <form
+        className="auth-form auth-register-form"
+        onSubmit={handleSubmit}
+        aria-busy={loading}
+      >
+        <div className="auth-field">
+          <label htmlFor="register-name">Full name</label>
+          <input
+            id="register-name"
+            name="fullName"
+            type="text"
+            autoComplete="name"
+            placeholder="Your full name"
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            minLength={2}
+            maxLength={120}
+            required
+            disabled={loading}
+          />
+        </div>
+
+        <div className="auth-field">
+          <label htmlFor="register-email">Email address</label>
+          <input
+            id="register-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            disabled={loading}
+          />
+        </div>
+
+        <div className="auth-register-grid">
+          <div className="auth-field">
+            <label htmlFor="register-phone">
+              Phone number <span className="auth-optional">Optional</span>
+            </label>
+            <input
+              id="register-phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="Phone number"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              minLength={10}
+              maxLength={20}
+              disabled={loading}
+            />
+          </div>
+
+          <div className="auth-field">
+            <label htmlFor="register-role">Your role</label>
+            <select
+              id="register-role"
+              name="role"
+              value={role}
+              onChange={(event) =>
+                setRole(event.target.value as RegistrationRole)
+              }
+              disabled={loading}
+              required
+            >
+              {roles.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="auth-field">
+          <label htmlFor="register-password">Password</label>
+          <div className="auth-password-field">
+            <input
+              id="register-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Minimum 8 characters"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={8}
+              required
+              disabled={loading}
+            />
+            <button
+              type="button"
+              className="auth-password-toggle"
+              onClick={() => setShowPassword((current) => !current)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
+        </div>
+
+        <div className="auth-field">
+          <label htmlFor="register-confirm">Confirm password</label>
+          <input
+            id="register-confirm"
+            name="confirmPassword"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="Enter your password again"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            minLength={8}
+            required
+            disabled={loading}
+          />
+        </div>
+
+        {error && (
+          <motion.div
+            className="auth-error"
+            role="alert"
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            {error}
+          </motion.div>
+        )}
+
+        <button
+          className="auth-submit"
+          type="submit"
+          disabled={loading}
+        >
+          <span>
+            {loading ? "Creating your account..." : "Create account"}
+          </span>
+          {loading ? (
+            <span className="auth-spinner" aria-hidden="true" />
+          ) : (
+            <span className="auth-submit-arrow" aria-hidden="true">
+              ↗
+            </span>
+          )}
+        </button>
+      </form>
+
+      <div className="auth-form-bottom">
+        <span>Already have an ARCHIFY account?</span>
+        <Link href="/login">Sign in →</Link>
+      </div>
+    </AuthShell>
   );
 }

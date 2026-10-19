@@ -1,130 +1,143 @@
+
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { motion } from "motion/react";
 
+import { AuthShell } from "@/components/auth/auth-shell";
 import { loginUser } from "@/lib/api";
 import { saveSession } from "@/lib/auth-storage";
+import "../auth.css";
 
 export default function LoginPage() {
   const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (loading) return;
+
     setError("");
     setLoading(true);
 
     try {
       const response = await loginUser({
-        email,
+        email: email.trim(),
         password,
       });
 
       saveSession(response);
-
       router.push("/dashboard");
-    } catch (error) {
+    } catch (caught) {
       setError(
-        error instanceof Error ? error.message : "Unable to sign in",
+        caught instanceof Error ? caught.message : "Unable to sign in",
       );
-    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f5f7] px-6 py-16">
-      <div className="w-full max-w-md">
-        <Link
-          href="/"
-          className="mb-10 block text-center text-xl font-semibold tracking-tight"
-        >
-          ARCHIFY
-        </Link>
-
-        <div className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:p-10">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Welcome back
-          </h1>
-
-          <p className="mt-2 text-[#6e6e73]">
-            Sign in to continue to your workspace.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-medium"
-              >
-                Email address
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="h-12 w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-4 outline-none transition focus:border-[#0071e3] focus:bg-white"
-                placeholder="name@example.com"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium"
-              >
-                Password
-              </label>
-
-              <input
-                id="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="h-12 w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-4 outline-none transition focus:border-[#0071e3] focus:bg-white"
-                placeholder="Enter your password"
-              />
-            </div>
-
-            {error && (
-              <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="h-12 w-full rounded-xl bg-[#0071e3] font-medium text-white transition hover:bg-[#0077ed] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
-
-          <p className="mt-8 text-center text-sm text-[#6e6e73]">
-            New to ARCHIFY?{" "}
-            <Link
-              href="/register"
-              className="font-medium text-[#0071e3] hover:underline"
-            >
-              Create an account
-            </Link>
-          </p>
-        </div>
+    <AuthShell mode="login">
+      <div className="auth-form-heading">
+        <span className="auth-form-eyebrow">WELCOME BACK</span>
+        <h1>
+          Sign in to
+          <br />
+          your workspace<span>.</span>
+        </h1>
+        <p>
+          Good to have you back. Pick up where you left off.
+        </p>
       </div>
-    </main>
+
+      <form
+        className="auth-form"
+        onSubmit={handleSubmit}
+        aria-busy={loading}
+      >
+        <div className="auth-field">
+          <label htmlFor="login-email">Email address</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            disabled={loading}
+          />
+        </div>
+
+        <div className="auth-field">
+          <label htmlFor="login-password">Password</label>
+          <div className="auth-password-field">
+            <input
+              id="login-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              disabled={loading}
+            />
+            <button
+              type="button"
+              className="auth-password-toggle"
+              onClick={() => setShowPassword((current) => !current)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <motion.div
+            className="auth-error"
+            role="alert"
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            {error}
+          </motion.div>
+        )}
+
+        <button
+          className="auth-submit"
+          type="submit"
+          disabled={loading}
+        >
+          <span>
+            {loading ? "Signing you in..." : "Sign in to ARCHIFY"}
+          </span>
+          {loading ? (
+            <span className="auth-spinner" aria-hidden="true" />
+          ) : (
+            <span className="auth-submit-arrow" aria-hidden="true">
+              ↗
+            </span>
+          )}
+        </button>
+      </form>
+
+      <div className="auth-form-bottom">
+        <span>Don&apos;t have an account?</span>
+        <Link href="/register">Create your workspace access →</Link>
+      </div>
+    </AuthShell>
   );
 }
