@@ -8,6 +8,7 @@ from app.api import (
     building_plans,
     consultations,
     delay_predictions,
+    material_estimations,
     material_usage,
     materials,
     messages,
@@ -43,3 +44,4 @@ router.include_router(reviews.router)
 router.include_router(portfolios.router)
 router.include_router(bidding_predictions.router)
 router.include_router(delay_predictions.router)
+router.include_router(material_estimations.router)
