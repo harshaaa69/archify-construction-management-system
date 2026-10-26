@@ -68,6 +68,7 @@ class WorkerUpdate(BaseModel):
 class WorkerResponse(BaseModel):
     id: UUID
     project_id: UUID
+    user_id: UUID | None
     full_name: str
     phone_number: str
     worker_type: str
@@ -82,3 +83,7 @@ class WorkerResponse(BaseModel):
     model_config = {
         "from_attributes": True,
     }
+
+
+class WorkerAccountLink(BaseModel):
+    user_id: UUID

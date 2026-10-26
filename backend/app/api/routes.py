@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter
 
 from app.api import (
@@ -23,6 +22,7 @@ from app.api import (
     site_updates,
     users,
     wages,
+    worker_self,
     workers,
 )
 
@@ -40,6 +40,7 @@ router.include_router(material_usage.router)
 router.include_router(workers.router)
 router.include_router(attendance.router)
 router.include_router(wages.router)
+router.include_router(worker_self.router)
 router.include_router(consultations.router)
 router.include_router(messages.router)
 router.include_router(notifications.router)

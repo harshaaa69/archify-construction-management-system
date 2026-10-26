@@ -11,6 +11,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -27,6 +28,14 @@ class WorkerStatus(str, enum.Enum):
 class Worker(Base):
     __tablename__ = "workers"
 
+    __table_args__ = (
+        UniqueConstraint(
+            "project_id",
+            "user_id",
+            name="uq_workers_project_user",
+        ),
+    )
+
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
@@ -37,6 +46,13 @@ class Worker(Base):
         UUID(as_uuid=True),
         ForeignKey("projects.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
+    )
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
         index=True,
     )
 
@@ -77,7 +93,7 @@ class Worker(Base):
             WorkerStatus,
             name="worker_status",
             values_callable=lambda statuses: [
-                status.value for status in statuses
+                value.value for value in statuses
             ],
         ),
         nullable=False,
