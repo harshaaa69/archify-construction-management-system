@@ -62,7 +62,7 @@ export default function DashboardPage() {
 
       const stored = getStoredUser();
 
-      if (stored && !cancelled) {
+      if (stored && !cancelled && stored.role !== "worker") {
         setUser(stored);
       }
 
@@ -87,6 +87,12 @@ export default function DashboardPage() {
       }
 
       updateStoredUser(currentUser);
+
+      if (currentUser.role === "worker") {
+        router.replace("/worker");
+        return;
+      }
+
       setUser(currentUser);
       setToken(accessToken);
 
@@ -112,7 +118,7 @@ export default function DashboardPage() {
       }
     }
 
-    initialize();
+    void initialize();
 
     return () => {
       cancelled = true;
