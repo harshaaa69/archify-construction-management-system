@@ -9,6 +9,7 @@ import Topbar from "@/components/dashboard/topbar";
 import ClientDashboard from "@/components/dashboard/client-dashboard";
 import ArchitectDashboard from "@/components/dashboard/architect-dashboard";
 import CivilEngineerDashboard from "@/components/dashboard/civil-engineer-dashboard";
+import ContractorDashboard from "@/components/dashboard/contractor-dashboard";
 
 import { getCurrentUser, getProjects } from "@/lib/api";
 import {
@@ -25,6 +26,7 @@ import "./dashboard.css";
 import "./client-dashboard.css";
 import "./architect-dashboard.css";
 import "./civil-engineer-dashboard.css";
+import "./contractor-dashboard.css";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -240,6 +242,15 @@ export default function DashboardPage() {
             />
           ) : user.role === "civil_engineer" ? (
             <CivilEngineerDashboard
+              user={user}
+              projects={projects}
+              token={token}
+              onRefresh={refreshProjects}
+              refreshing={refreshing}
+              projectError={projectError}
+            />
+          ) : user.role === "contractor" ? (
+            <ContractorDashboard
               user={user}
               projects={projects}
               token={token}
@@ -503,6 +514,7 @@ export default function DashboardPage() {
                   <div className="db-account-details">
                     <div>
                       <span>EMAIL ADDRESS</span>
+
                       <strong>{user.email}</strong>
                     </div>
 
