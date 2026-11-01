@@ -63,7 +63,7 @@ const navigation: NavigationItem[] = [
     label: "Workers",
     href: "/dashboard/workers",
     icon: "workers",
-    roles: ["contractor", "civil_engineer", "admin"],
+    roles: ["client", "contractor", "civil_engineer", "admin"],
     available: true,
   },
   {

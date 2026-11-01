@@ -284,6 +284,7 @@ export default function WorkersPage() {
       }
 
       if (
+        storedUser.role !== "client" &&
         storedUser.role !== "contractor" &&
         storedUser.role !== "civil_engineer" &&
         storedUser.role !== "admin"
