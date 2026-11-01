@@ -62,7 +62,12 @@ export default function DashboardPage() {
 
       const stored = getStoredUser();
 
-      if (stored && !cancelled && stored.role !== "worker") {
+      if (
+        stored &&
+        !cancelled &&
+        stored.role !== "worker" &&
+        stored.role !== "admin"
+      ) {
         setUser(stored);
       }
 
@@ -90,6 +95,11 @@ export default function DashboardPage() {
 
       if (currentUser.role === "worker") {
         router.replace("/worker");
+        return;
+      }
+
+      if (currentUser.role === "admin") {
+        router.replace("/admin");
         return;
       }
 

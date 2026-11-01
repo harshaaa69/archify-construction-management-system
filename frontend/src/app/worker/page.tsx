@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowUpRight,
   Banknote,
   BriefcaseBusiness,
   CalendarDays,
