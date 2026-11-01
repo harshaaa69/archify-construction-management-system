@@ -5,11 +5,13 @@ import {
   User,
   UserRole,
 } from "@/types/auth";
+
 import {
   BuildingPlan,
   BuildingPlanReview,
   PlanStatus,
 } from "@/types/building-plan";
+
 import {
   Project,
   ProjectCreatePayload,
@@ -17,6 +19,64 @@ import {
 } from "@/types/project";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+function getErrorMessage(
+  data: unknown,
+  fallback: string,
+): string {
+  if (!data || typeof data !== "object") {
+    return fallback;
+  }
+
+  if (!("detail" in data)) {
+    return fallback;
+  }
+
+  const detail = data.detail;
+
+  if (typeof detail === "string") {
+    return detail;
+  }
+
+  if (Array.isArray(detail)) {
+    const messages = detail.map((item) => {
+      if (typeof item === "string") {
+        return item;
+      }
+
+      if (
+        item &&
+        typeof item === "object" &&
+        "msg" in item &&
+        typeof item.msg === "string"
+      ) {
+        const location =
+          "loc" in item && Array.isArray(item.loc)
+            ? item.loc.join(" → ")
+            : "";
+
+        return location
+          ? `${location}: ${item.msg}`
+          : item.msg;
+      }
+
+      return "Invalid request data";
+    });
+
+    return messages.join(", ") || fallback;
+  }
+
+  if (
+    detail &&
+    typeof detail === "object" &&
+    "message" in detail &&
+    typeof detail.message === "string"
+  ) {
+    return detail.message;
+  }
+
+  return fallback;
+}
 
 async function request<T>(
   endpoint: string,
@@ -34,10 +94,17 @@ async function request<T>(
     },
   });
 
-  const data = await response.json().catch(() => null);
+  const data: unknown = await response
+    .json()
+    .catch(() => null);
 
   if (!response.ok) {
-    throw new Error(data?.detail || "Something went wrong");
+    throw new Error(
+      getErrorMessage(
+        data,
+        `Request failed (${response.status})`,
+      ),
+    );
   }
 
   return data as T;
@@ -90,11 +157,14 @@ export function getProject(
   token: string,
   projectId: string,
 ) {
-  return request<Project>(`/projects/${projectId}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
+  return request<Project>(
+    `/projects/${projectId}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     },
-  });
+  );
 }
 
 export function createProject(
@@ -115,13 +185,16 @@ export function updateProject(
   projectId: string,
   payload: ProjectUpdatePayload,
 ) {
-  return request<Project>(`/projects/${projectId}`, {
-    method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${token}`,
+  return request<Project>(
+    `/projects/${projectId}`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
     },
-    body: JSON.stringify(payload),
-  });
+  );
 }
 
 export async function deleteProject(
@@ -143,10 +216,15 @@ export async function deleteProject(
   );
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null);
+    const data: unknown = await response
+      .json()
+      .catch(() => null);
 
     throw new Error(
-      data?.detail || "Unable to delete project",
+      getErrorMessage(
+        data,
+        "Unable to delete project",
+      ),
     );
   }
 }
@@ -208,11 +286,16 @@ export async function uploadBuildingPlan(
     },
   );
 
-  const data = await response.json().catch(() => null);
+  const data: unknown = await response
+    .json()
+    .catch(() => null);
 
   if (!response.ok) {
     throw new Error(
-      data?.detail || "Unable to upload building plan",
+      getErrorMessage(
+        data,
+        "Unable to upload building plan",
+      ),
     );
   }
 
@@ -261,15 +344,22 @@ export async function downloadBuildingPlan(
   );
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null);
+    const data: unknown = await response
+      .json()
+      .catch(() => null);
 
     throw new Error(
-      data?.detail || "Unable to download building plan",
+      getErrorMessage(
+        data,
+        "Unable to download building plan",
+      ),
     );
   }
 
   const blob = await response.blob();
+
   const url = window.URL.createObjectURL(blob);
+
   const anchor = document.createElement("a");
 
   anchor.href = url;
