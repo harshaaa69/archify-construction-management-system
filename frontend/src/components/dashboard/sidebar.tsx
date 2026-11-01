@@ -50,7 +50,13 @@ const navigation: NavigationItem[] = [
     label: "Building Plans",
     href: "/dashboard/plans",
     icon: "plans",
-    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
     available: true,
   },
   {
@@ -70,8 +76,14 @@ const navigation: NavigationItem[] = [
     label: "Materials",
     href: "/dashboard/materials",
     icon: "materials",
-    roles: ["contractor", "civil_engineer", "admin"],
-    available: false,
+    roles: [
+      "client",
+      "architect",
+      "contractor",
+      "civil_engineer",
+      "admin",
+    ],
+    available: true,
   },
   {
     label: "Payments",
@@ -84,14 +96,26 @@ const navigation: NavigationItem[] = [
     label: "Predictions",
     href: "/dashboard/predictions",
     icon: "predictions",
-    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
     available: false,
   },
   {
     label: "Reports",
     href: "/dashboard/reports",
     icon: "reports",
-    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
     available: false,
   },
 ];
@@ -196,30 +220,45 @@ export default function Sidebar({ role }: SidebarProps) {
             onClick={() => setMobileOpen(false)}
           >
             <span className="db-side-brand-icon">A</span>
-            <span>ARCHIFY<span className="db-brand-period">.</span></span>
+            <span>
+              ARCHIFY
+              <span className="db-brand-period">.</span>
+            </span>
           </Link>
           <span className="db-side-brand-tag">WORKSPACE</span>
         </div>
 
         <div className="db-side-intro">
-          <span className="db-side-intro-label">YOUR SPACE</span>
+          <span className="db-side-intro-label">
+            YOUR SPACE
+          </span>
           <strong>Everything in view.</strong>
           <p>Plan, coordinate and move forward.</p>
         </div>
 
-        <div className="db-nav-caption">MAIN NAVIGATION</div>
+        <div className="db-nav-caption">
+          MAIN NAVIGATION
+        </div>
 
-        <nav className="db-side-nav" aria-label="Dashboard navigation">
+        <nav
+          className="db-side-nav"
+          aria-label="Dashboard navigation"
+        >
           {visibleItems.map((item) => {
             const active =
               item.href === "/dashboard"
                 ? pathname === item.href
                 : pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
+                  pathname.startsWith(
+                    `${item.href}/`,
+                  );
 
             if (!item.available) {
               return (
-                <div className="db-nav-item db-nav-unavailable" key={item.href}>
+                <div
+                  className="db-nav-item db-nav-unavailable"
+                  key={item.href}
+                >
                   <DashboardIcon name={item.icon} />
                   <span>{item.label}</span>
                   <small>SOON</small>
@@ -231,21 +270,33 @@ export default function Sidebar({ role }: SidebarProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`db-nav-item ${active ? "db-nav-active" : ""}`}
-                aria-current={active ? "page" : undefined}
-                onClick={() => setMobileOpen(false)}
+                className={`db-nav-item ${
+                  active ? "db-nav-active" : ""
+                }`}
+                aria-current={
+                  active ? "page" : undefined
+                }
+                onClick={() =>
+                  setMobileOpen(false)
+                }
               >
                 <DashboardIcon name={item.icon} />
                 <span>{item.label}</span>
-                {active && <span className="db-nav-active-dot" />}
+                {active && (
+                  <span className="db-nav-active-dot" />
+                )}
               </Link>
             );
           })}
         </nav>
 
         <div className="db-sidebar-bottom">
-          <span className="db-side-intro-label">YOUR ACCESS</span>
-          <strong>{role.replace(/_/g, " ")}</strong>
+          <span className="db-side-intro-label">
+            YOUR ACCESS
+          </span>
+          <strong>
+            {role.replace(/_/g, " ")}
+          </strong>
           <p>Role-based workspace</p>
           <div className="db-sidebar-system">
             <span className="db-system-dot" />
@@ -258,7 +309,9 @@ export default function Sidebar({ role }: SidebarProps) {
 
   return (
     <>
-      <aside className="db-sidebar-desktop">{renderContent()}</aside>
+      <aside className="db-sidebar-desktop">
+        {renderContent()}
+      </aside>
 
       <button
         type="button"
@@ -277,26 +330,36 @@ export default function Sidebar({ role }: SidebarProps) {
               type="button"
               className="db-mobile-backdrop"
               aria-label="Close navigation"
-              onClick={() => setMobileOpen(false)}
+              onClick={() =>
+                setMobileOpen(false)
+              }
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             />
+
             <motion.aside
               className="db-mobile-sidebar"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 340, damping: 34 }}
+              transition={{
+                type: "spring",
+                stiffness: 340,
+                damping: 34,
+              }}
             >
               <button
                 type="button"
                 className="db-mobile-close"
                 aria-label="Close dashboard navigation"
-                onClick={() => setMobileOpen(false)}
+                onClick={() =>
+                  setMobileOpen(false)
+                }
               >
                 <DashboardIcon name="close" size={20} />
               </button>
+
               {renderContent()}
             </motion.aside>
           </div>
