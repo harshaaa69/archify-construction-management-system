@@ -20,6 +20,8 @@ import {
   ProjectStatus,
 } from "@/types/project";
 
+import "../../../dashboard.css";
+
 export default function EditProjectPage() {
   const params = useParams();
   const router = useRouter();

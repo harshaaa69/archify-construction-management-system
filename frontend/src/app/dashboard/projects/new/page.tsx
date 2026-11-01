@@ -11,6 +11,8 @@ import {
   getStoredUser,
 } from "@/lib/auth-storage";
 
+import "../../dashboard.css";
+
 export default function CreateProjectPage() {
   const router = useRouter();
 

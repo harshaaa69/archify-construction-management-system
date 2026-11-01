@@ -40,6 +40,8 @@ interface PlanAction {
   noteRequired: boolean;
 }
 
+import "../dashboard.css";
+
 export default function BuildingPlansPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);

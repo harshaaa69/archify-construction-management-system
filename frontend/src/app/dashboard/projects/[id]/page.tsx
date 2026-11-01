@@ -19,6 +19,8 @@ import {
 import { User } from "@/types/auth";
 import { Project } from "@/types/project";
 
+import "../../dashboard.css";
+
 export default function ProjectDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -160,6 +162,13 @@ export default function ProjectDetailPage() {
                     <span className="rounded-full bg-white px-4 py-2 text-sm font-medium capitalize shadow-sm">
                       {project.status.replace("_", " ")}
                     </span>
+
+                    <Link
+                      href={`/dashboard/projects/${project.id}/progress`}
+                      className="rounded-full border border-[#355c41] bg-[#355c41] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#294b35]"
+                    >
+                      Project progress
+                    </Link>
 
                     {canManage && (
                       <>
