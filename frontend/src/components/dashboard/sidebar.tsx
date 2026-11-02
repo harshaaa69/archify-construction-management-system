@@ -77,8 +77,8 @@ const navigation: NavigationItem[] = [
     label: "Payments",
     href: "/dashboard/payments",
     icon: "payments",
-    roles: ["contractor", "worker", "admin"],
-    available: false,
+    roles: ["client", "civil_engineer", "contractor", "admin"],
+    available: true,
   },
   {
     label: "Predictions",
@@ -266,9 +266,7 @@ export default function Sidebar({ role }: SidebarProps) {
 
   return (
     <>
-      <aside className="db-sidebar-desktop">
-        {renderContent()}
-      </aside>
+      <aside className="db-sidebar-desktop">{renderContent()}</aside>
 
       <button
         type="button"
