@@ -111,7 +111,7 @@ const navigation: NavigationItem[] = [
     href: "/dashboard/predictions",
     icon: "predictions",
     roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
-    available: false,
+    available: true,
   },
   {
     label: "Reports",
@@ -156,7 +156,7 @@ const paths: Record<IconName, ReactNode> = {
   ),
   materials: (
     <>
-      <path d="m12 2 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 17l9 5 9-5" />
+      <path d="m12 2 9 5-9 5-9-5 9-5M3 12l9 5 9-5M3 17l9 5 9-5" />
     </>
   ),
   payments: (
