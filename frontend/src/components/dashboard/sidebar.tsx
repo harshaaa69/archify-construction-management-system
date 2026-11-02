@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import type { ReactNode } from "react";
 import type { UserRole } from "@/types/auth";
 
 type SidebarProps = {
@@ -21,6 +22,7 @@ type IconName =
   | "payments"
   | "consultations"
   | "notifications"
+  | "portfolio"
   | "predictions"
   | "reports"
   | "menu"
@@ -52,26 +54,14 @@ const navigation: NavigationItem[] = [
     label: "Building Plans",
     href: "/dashboard/plans",
     icon: "plans",
-    roles: [
-      "client",
-      "architect",
-      "civil_engineer",
-      "contractor",
-      "admin",
-    ],
+    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
     available: true,
   },
   {
     label: "Milestones",
     href: "/dashboard/milestones",
     icon: "milestones",
-    roles: [
-      "client",
-      "architect",
-      "civil_engineer",
-      "contractor",
-      "admin",
-    ],
+    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
     available: true,
   },
   {
@@ -85,13 +75,7 @@ const navigation: NavigationItem[] = [
     label: "Materials",
     href: "/dashboard/materials",
     icon: "materials",
-    roles: [
-      "client",
-      "architect",
-      "contractor",
-      "civil_engineer",
-      "admin",
-    ],
+    roles: ["client", "architect", "contractor", "civil_engineer", "admin"],
     available: true,
   },
   {
@@ -105,57 +89,40 @@ const navigation: NavigationItem[] = [
     label: "Consultations",
     href: "/dashboard/consultations",
     icon: "consultations",
-    roles: [
-      "client",
-      "architect",
-      "civil_engineer",
-      "contractor",
-      "admin",
-    ],
+    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
     available: true,
   },
   {
     label: "Notifications",
     href: "/dashboard/notifications",
     icon: "notifications",
-    roles: [
-      "client",
-      "architect",
-      "civil_engineer",
-      "contractor",
-      "admin",
-    ],
+    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    available: true,
+  },
+  {
+    label: "Portfolios",
+    href: "/dashboard/portfolio",
+    icon: "portfolio",
+    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
     available: true,
   },
   {
     label: "Predictions",
     href: "/dashboard/predictions",
     icon: "predictions",
-    roles: [
-      "client",
-      "architect",
-      "civil_engineer",
-      "contractor",
-      "admin",
-    ],
+    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
     available: false,
   },
   {
     label: "Reports",
     href: "/dashboard/reports",
     icon: "reports",
-    roles: [
-      "client",
-      "architect",
-      "civil_engineer",
-      "contractor",
-      "admin",
-    ],
-    available: false,
+    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    available: true,
   },
 ];
 
-const paths: Record<IconName, React.ReactNode> = {
+const paths: Record<IconName, ReactNode> = {
   overview: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -207,6 +174,13 @@ const paths: Record<IconName, React.ReactNode> = {
   notifications: (
     <>
       <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+    </>
+  ),
+  portfolio: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="2" />
+      <path d="m3 18 6-5 4 3 4-5 4 5" />
     </>
   ),
   predictions: (
@@ -282,10 +256,7 @@ export default function Sidebar({ role }: SidebarProps) {
 
         <div className="db-nav-caption">MAIN NAVIGATION</div>
 
-        <nav
-          className="db-side-nav"
-          aria-label="Dashboard navigation"
-        >
+        <nav className="db-side-nav" aria-label="Dashboard navigation">
           {visibleItems.map((item) => {
             const active =
               item.href === "/dashboard"
@@ -318,9 +289,7 @@ export default function Sidebar({ role }: SidebarProps) {
               >
                 <DashboardIcon name={item.icon} />
                 <span>{item.label}</span>
-                {active && (
-                  <span className="db-nav-active-dot" />
-                )}
+                {active && <span className="db-nav-active-dot" />}
               </Link>
             );
           })}
@@ -341,9 +310,7 @@ export default function Sidebar({ role }: SidebarProps) {
 
   return (
     <>
-      <aside className="db-sidebar-desktop">
-        {renderContent()}
-      </aside>
+      <aside className="db-sidebar-desktop">{renderContent()}</aside>
 
       <button
         type="button"
@@ -387,7 +354,6 @@ export default function Sidebar({ role }: SidebarProps) {
               >
                 <DashboardIcon name="close" size={20} />
               </button>
-
               {renderContent()}
             </motion.aside>
           </div>
