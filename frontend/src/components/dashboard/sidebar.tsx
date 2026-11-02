@@ -65,7 +65,14 @@ const navigation: NavigationItem[] = [
     label: "Milestones",
     href: "/dashboard/milestones",
     icon: "milestones",
-    available: false,
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
+    available: true,
   },
   {
     label: "Workers",
@@ -311,7 +318,9 @@ export default function Sidebar({ role }: SidebarProps) {
               >
                 <DashboardIcon name={item.icon} />
                 <span>{item.label}</span>
-                {active && <span className="db-nav-active-dot" />}
+                {active && (
+                  <span className="db-nav-active-dot" />
+                )}
               </Link>
             );
           })}
