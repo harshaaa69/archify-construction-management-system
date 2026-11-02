@@ -20,6 +20,7 @@ type IconName =
   | "materials"
   | "payments"
   | "consultations"
+  | "notifications"
   | "predictions"
   | "reports"
   | "menu"
@@ -107,6 +108,19 @@ const navigation: NavigationItem[] = [
     available: true,
   },
   {
+    label: "Notifications",
+    href: "/dashboard/notifications",
+    icon: "notifications",
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
+    available: true,
+  },
+  {
     label: "Predictions",
     href: "/dashboard/predictions",
     icon: "predictions",
@@ -181,6 +195,11 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-3 3V10a7.5 7.5 0 0 1 7.5-7.5h3A7.5 7.5 0 0 1 20 10v1.5Z" />
       <path d="M7 9h8M7 13h5" />
+    </>
+  ),
+  notifications: (
+    <>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
     </>
   ),
   predictions: (
@@ -292,9 +311,7 @@ export default function Sidebar({ role }: SidebarProps) {
               >
                 <DashboardIcon name={item.icon} />
                 <span>{item.label}</span>
-                {active && (
-                  <span className="db-nav-active-dot" />
-                )}
+                {active && <span className="db-nav-active-dot" />}
               </Link>
             );
           })}
