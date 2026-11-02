@@ -19,6 +19,7 @@ type IconName =
   | "workers"
   | "materials"
   | "payments"
+  | "consultations"
   | "predictions"
   | "reports"
   | "menu"
@@ -50,7 +51,13 @@ const navigation: NavigationItem[] = [
     label: "Building Plans",
     href: "/dashboard/plans",
     icon: "plans",
-    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
     available: true,
   },
   {
@@ -70,7 +77,13 @@ const navigation: NavigationItem[] = [
     label: "Materials",
     href: "/dashboard/materials",
     icon: "materials",
-    roles: ["client", "architect", "contractor", "civil_engineer", "admin"],
+    roles: [
+      "client",
+      "architect",
+      "contractor",
+      "civil_engineer",
+      "admin",
+    ],
     available: true,
   },
   {
@@ -81,17 +94,42 @@ const navigation: NavigationItem[] = [
     available: true,
   },
   {
+    label: "Consultations",
+    href: "/dashboard/consultations",
+    icon: "consultations",
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
+    available: true,
+  },
+  {
     label: "Predictions",
     href: "/dashboard/predictions",
     icon: "predictions",
-    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
     available: false,
   },
   {
     label: "Reports",
     href: "/dashboard/reports",
     icon: "reports",
-    roles: ["client", "architect", "civil_engineer", "contractor", "admin"],
+    roles: [
+      "client",
+      "architect",
+      "civil_engineer",
+      "contractor",
+      "admin",
+    ],
     available: false,
   },
 ];
@@ -137,6 +175,12 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <rect x="2" y="5" width="20" height="14" rx="3" />
       <path d="M2 10h20M6 15h5" />
+    </>
+  ),
+  consultations: (
+    <>
+      <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-3 3V10a7.5 7.5 0 0 1 7.5-7.5h3A7.5 7.5 0 0 1 20 10v1.5Z" />
+      <path d="M7 9h8M7 13h5" />
     </>
   ),
   predictions: (
@@ -212,7 +256,10 @@ export default function Sidebar({ role }: SidebarProps) {
 
         <div className="db-nav-caption">MAIN NAVIGATION</div>
 
-        <nav className="db-side-nav" aria-label="Dashboard navigation">
+        <nav
+          className="db-side-nav"
+          aria-label="Dashboard navigation"
+        >
           {visibleItems.map((item) => {
             const active =
               item.href === "/dashboard"
@@ -245,7 +292,9 @@ export default function Sidebar({ role }: SidebarProps) {
               >
                 <DashboardIcon name={item.icon} />
                 <span>{item.label}</span>
-                {active && <span className="db-nav-active-dot" />}
+                {active && (
+                  <span className="db-nav-active-dot" />
+                )}
               </Link>
             );
           })}
@@ -266,7 +315,9 @@ export default function Sidebar({ role }: SidebarProps) {
 
   return (
     <>
-      <aside className="db-sidebar-desktop">{renderContent()}</aside>
+      <aside className="db-sidebar-desktop">
+        {renderContent()}
+      </aside>
 
       <button
         type="button"
